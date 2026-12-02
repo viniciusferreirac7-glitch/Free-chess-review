@@ -532,7 +532,7 @@ function whiteEval(i){if(!E[i])return null;const s=E[i].lines[0].score,sg=G.stat
  const v=s.cp*sg/100;return{p:winP({cp:s.cp*sg}),txt:(v>0?'+':'')+v.toFixed(1)}}
 function render(){document.body.dataset.sec=section;document.body.classList.toggle('playing',['play','puzzle','train'].includes(section));if(section==='play')return renderPlay();if(EXTRA[section])return EXTRA[section].draw();const s=G?G.states[ply]:parseFen(START),m=G&&ply?G.moves[ply-1]:null,r=ply?R[ply-1]:null,bd=$('board');let h='';
  for(let v=0;v<64;v++){const i=flipped?63-v:v,f=i%8,rk=i>>3;
-  h+=`<div class="sq${(f+rk)%2?' d':''}">`;
+  h+=`<div class="sq${(f+rk)%2?' d':''}" data-sq="${i}">`;
   if(m&&(i===m.from||i===m.to))h+=`<div class="hl" style="background:${r?CLS[r.cls][1]:'#f5f682'}"></div>`;
   if(v%8===0)h+=`<b class="rk">${8-rk}</b>`;if(v>=56)h+=`<b class="fl">${'abcdefgh'[f]}</b>`;
   if(s.b[i])h+=`<img class="p" data-i="${i}" src="${PIECE[s.b[i]]}" alt="${s.b[i]}" draggable="false">`;
@@ -690,7 +690,7 @@ const OPENINGS=[
 ['Inglesa','A20','w','c4 e5 Nc3 Nf6 Nf3 Nc6 g3 d5 cxd5 Nxd5','Controla d5 pela ala.']];
 
 // ---------- jogar contra o Stockfish ----------
-const P={on:false,over:null,states:[parseFen(START)],moves:[],me:'w',elo:1200,color:'w',engine:null,token:0,thinking:false,sel:null,promo:null,error:''};
+const P={on:false,over:null,states:[parseFen(START)],moves:[],me:'w',elo:1200,color:'w',engine:null,token:0,thinking:false,sel:null,promo:null,pre:null,error:''};
 const eloName=e=>e<600?'Iniciante':e<1000?'Novato':e<1400?'Casual':e<1800?'Intermediário':e<2200?'Avançado':e<2600?'Mestre':e<3000?'Grande mestre':'Máximo';
 const interp=(x,pts)=>{if(x<=pts[0][0])return pts[0][1];for(let i=1;i<pts.length;i++){const[a,b]=pts[i-1],[c,d]=pts[i];if(x<=c)return b+(d-b)*(x-a)/(c-a)}return pts[pts.length-1][1]};
 // o Stockfish 10 não tem opção de Elo: a força é aproximada por profundidade, Skill Level e erros de propósito
@@ -712,7 +712,7 @@ function outcome(){const s=pState();
 function pSound(m){const a=AUDIO[/[+#]/.test(m.san)?'check':m.cap?'capture':'move'].cloneNode();a.play().catch(()=>{})}
 function stopEngine(){P.token++;P.thinking=false;if(P.engine){P.engine.terminate();P.engine=null}}
 async function startGame(from){stopEngine();const me=from&&from.me||(P.color==='r'?(Math.random()<.5?'w':'b'):P.color);
- Object.assign(P,{on:true,over:null,states:from&&from.states?from.states.slice():[parseFen(START)],moves:from&&from.moves?from.moves.slice():[],me,sel:null,promo:null,error:''});P.id=P.moves.length;flipped=me==='b';render();
+ Object.assign(P,{on:true,over:null,states:from&&from.states?from.states.slice():[parseFen(START)],moves:from&&from.moves?from.moves.slice():[],me,sel:null,promo:null,pre:null,error:''});P.id=P.moves.length;flipped=me==='b';render();
  if(pState().t!==me)engineTurn();else prepareEngine(P.token).catch(()=>{})}
 let preparing=null;
 function prepareEngine(token){if(P.engine)return Promise.resolve(P.engine);if(preparing&&preparing.token===token)return preparing.promise;
@@ -726,17 +726,20 @@ async function engineTurn(){const token=P.token;if(!P.on||P.over||P.thinking)ret
   const m=pickMove(s,r.lines,c);if(!m)throw Error('O Stockfish mandou um lance inválido.');P.thinking=false;playMove(m)}
  catch(e){if(token!==P.token)return;stopEngine();P.error=e.message==='sem motor'?'Não consegui carregar o Stockfish.':e.message;render()}
  finally{clearTimeout(guard)}}
-function playMove(m){const s=pState();m.san=san(s,m);P.moves.push(m);P.states.push(apply(s,m));P.sel=null;P.promo=null;P.over=outcome();
- if(P.over){stopEngine();saveGame()}render();if(section==='play'){pSlide(m,s.b);pSound(m)}if(!P.over&&pState().t!==P.me)engineTurn()}
+function playMove(m){const s=pState();m.san=san(s,m);P.moves.push(m);P.states.push(apply(s,m));P.sel=null;P.promo=null;P.over=outcome();const mine=s.t===P.me;if(mine)P.pre=null;
+ if(P.over){stopEngine();saveGame();P.pre=null}render();if(section==='play'){pSlide(m,s.b);pSound(m)}if(!P.over&&pState().t!==P.me)engineTurn();
+ else if(!mine&&!P.over&&P.pre){const p=P.pre,ms=legal(pState()).filter(x=>x.from===p.from&&x.to===p.to);P.pre=null;
+  if(ms.length){const mv=ms.find(x=>x.promo==='Q')||ms[0];setTimeout(()=>{if(P.on&&!P.over&&canMove()&&section==='play')playMove(mv);else if(P.on)render()},180)}else render()}}
 const canMove=()=>P.on&&!P.over&&!P.promo&&pState().t===P.me;
+const canPre=()=>P.on&&!P.over&&!P.promo&&pState().t!==P.me;
 function tryMove(from,to){const ms=legal(pState()).filter(m=>m.from===from&&m.to===to);if(!ms.length)return false;
  if(ms.length>1){P.promo=ms;P.sel=null;render()}else playMove(ms[0]);return true}
 function saveGame(){const sf=`Stockfish (${P.elo})`;remember({id:P.moves.map(m=>m.san).join(' '),me:P.me,white:P.me==='w'?myName():sf,black:P.me==='b'?myName():sf,res:P.over.res,pgn:playPgn(),moves:P.moves.length})}
 function takeBack(){if(!P.moves.length||P.thinking)return;let n=pState().t===P.me?2:1;
  // com as pretas, o primeiro lance do Stockfish não é desfeito
- if(P.me==='b'&&P.moves.length<2)return;n=Math.min(n,P.moves.length);stopEngine();P.moves.splice(-n);P.states.splice(-n);P.over=null;P.sel=null;P.promo=null;P.error='';render();if(pState().t!==P.me)engineTurn()}
-function resign(){if(!P.on||P.over)return;P.over={res:P.me==='w'?'0-1':'1-0',why:'desistência'};stopEngine();P.sel=null;P.promo=null;if(P.moves.length)saveGame();render()}
-function newSetup(){stopEngine();Object.assign(P,{on:false,over:null,states:[parseFen(START)],moves:[],sel:null,promo:null,error:''});flipped=P.color==='b';render()}
+ if(P.me==='b'&&P.moves.length<2)return;n=Math.min(n,P.moves.length);stopEngine();P.pre=null;P.moves.splice(-n);P.states.splice(-n);P.over=null;P.sel=null;P.promo=null;P.error='';render();if(pState().t!==P.me)engineTurn()}
+function resign(){if(!P.on||P.over)return;P.pre=null;P.over={res:P.me==='w'?'0-1':'1-0',why:'desistência'};stopEngine();P.sel=null;P.promo=null;if(P.moves.length)saveGame();render()}
+function newSetup(){stopEngine();Object.assign(P,{on:false,over:null,states:[parseFen(START)],moves:[],sel:null,promo:null,pre:null,error:''});flipped=P.color==='b';render()}
 function playPgn(){const d=new Date().toISOString().slice(0,10).replace(/-/g,'.'),sf=`Stockfish`,safe=myName().replace(/["\\\]\[]/g,''),w=P.me==='w'?safe:sf,b=P.me==='b'?safe:sf,res=P.over?P.over.res:'*';
  return`[Event "Contra o Stockfish"]\n[Date "${d}"]\n[White "${w}"]\n[Black "${b}"]\n[${P.me==='w'?'Black':'White'}Elo "${P.elo}"]\n[Result "${res}"]\n${P.over?`[Termination "${P.over.why}"]\n`:''}\n${P.moves.map((m,i)=>(i%2?'':(i/2+1)+'. ')+m.san).join(' ')} ${res}\n`}
 function playerBar(c){const s=pState(),o=c==='w'?'b':'w',count=(col,t)=>s.b.filter(x=>x===col+t).length;let cap='',diff=0;
@@ -745,7 +748,7 @@ function playerBar(c){const s=pState(),o=c==='w'?'b':'w',count=(col,t)=>s.b.filt
  return`<div class="av ${c}"><img src="${PIECE[c+'P']}" alt=""></div><div class="who"><b>${name}</b><div class="cap">${cap}${diff>0?`<span>+${diff}</span>`:''}</div></div>`}
 function renderPlay(){const s=pState(),m=P.moves[P.moves.length-1],targets=P.sel!==null&&canMove()?legal(s).filter(x=>x.from===P.sel).map(x=>x.to):[],check=inCheck(s)?s.b.indexOf(s.t+'K'):-1;let h='';
  for(let v=0;v<64;v++){const i=flipped?63-v:v,f=i%8,rk=i>>3;h+=`<div class="sq${(f+rk)%2?' d':''}" data-sq="${i}">`;
-  if(m&&(i===m.from||i===m.to))h+='<div class="hl" style="background:#f5f642"></div>';if(i===P.sel)h+='<div class="hl" style="background:#f5f642"></div>';if(i===check)h+='<div class="chk"></div>';
+  if(m&&(i===m.from||i===m.to))h+='<div class="hl" style="background:#f5f642"></div>';if(i===P.sel)h+='<div class="hl" style="background:#f5f642"></div>';if(P.pre&&(i===P.pre.from||i===P.pre.to))h+='<div class="hl" style="background:#ff3b3bcc"></div>';if(i===check)h+='<div class="chk"></div>';
   if(v%8===0)h+=`<b class="rk">${8-rk}</b>`;if(v>=56)h+=`<b class="fl">${'abcdefgh'[f]}</b>`;
   if(s.b[i])h+=`<img class="p" data-i="${i}" src="${PIECE[s.b[i]]}" alt="${s.b[i]}" draggable="false">`;
   if(targets.includes(i))h+=`<div class="${s.b[i]?'ring':'dot'}"></div>`;h+='</div>'}
@@ -773,7 +776,7 @@ function pSlide(m,prev,ms=230){const bd=$('board');if(!bd||!m)return;const s=fli
     g.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.55) rotate(14deg)'}],{duration:ms*1.4,easing:'ease-in',fill:'forwards'}).onfinish=()=>g.remove()}}}
  const c=bd.querySelector('.chk');if(c){c.classList.add('pulse');if(/#/.test(m.san||''))c.classList.add('mate');const k=c.parentElement.querySelector('img.p');
   if(k)k.animate([{transform:'none'},{transform:'translateX(-7%) rotate(-5deg)'},{transform:'translateX(7%) rotate(5deg)'},{transform:'translateX(-4%)'},{transform:'none'}],{duration:340,delay:skipSlide?0:ms*.8,easing:'ease-in-out'})}}
-function setSection(n){if(EXTRA[section]&&EXTRA[section].leave&&section!==n)EXTRA[section].leave();endDrag();section=n;stopAuto();document.querySelectorAll('[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec===n));
+function setSection(n){uaClear();if(EXTRA[section]&&EXTRA[section].leave&&section!==n)EXTRA[section].leave();endDrag();section=n;stopAuto();document.querySelectorAll('[data-sec]').forEach(b=>b.classList.toggle('on',b.dataset.sec===n));
  $('right').hidden=n!=='review';$('pp').hidden=n!=='play';$('pp-x').hidden=!EXTRA[n];$('bar').style.visibility=n==='review'?'':'hidden';$('tArrow').hidden=$('export').hidden=n!=='review';$('board').classList.remove('shake');$('menu').hidden=true;
  flipped=n==='play'?(P.on?P.me==='b':P.color==='b'):false;P.sel=null;if(EXTRA[n]){$('xTitle').textContent=EXTRA[n].title;$('xIcon').innerHTML=ICONS[n];EXTRA[n].enter()}render()}
 function setElo(v){P.elo=Math.max(200,Math.min(3200,Math.round(v/50)*50||1200));$('elo').value=P.elo;$('eloNum').textContent=P.elo;$('eloName').textContent=eloName(P.elo);
@@ -787,12 +790,13 @@ for(const c of['w','b'])document.querySelector(`[data-color="${c}"] img`).src=PI
 $('pStart').onclick=()=>startGame();$('pUndo').onclick=takeBack;$('pResign').onclick=resign;$('pAgain').onclick=newSetup;$('pRetry').onclick=engineTurn;$('pFlip').onclick=()=>{flipped=!flipped;render()};
 $('pReview').onclick=()=>{$('pgn').value=playPgn();listGames();setSection('review');analyze()};
 // mover as peças: clicando ou arrastando (jogo e desafios)
-function ctl(){if(section==='play')return{o:P,s:pState(),can:canMove(),move:playMove};if(section==='puzzle'&&Z.s)return{o:Z,s:Z.s,can:Z.state==='play'&&!Z.promo,move:puzzleMove};return null}
-function attempt(c,from,to){const ms=legal(c.s).filter(m=>m.from===from&&m.to===to);if(!ms.length)return false;if(ms.length>1){c.o.promo=ms;c.o.sel=null;render()}else c.move(ms[0]);return true}
+function ctl(){if(section==='play'){const pre=canPre();return{o:P,s:pre?{...pState(),t:P.me}:pState(),can:canMove()||pre,pre,move:playMove}}if(section==='puzzle'&&Z.s)return{o:Z,s:Z.s,can:Z.state==='play'&&!Z.promo,move:puzzleMove};return null}
+function attempt(c,from,to){if(c.pre){const p=c.s.b[from],q=c.s.b[to];if(!p||p[0]!==P.me||from===to||(q&&q[0]===P.me))return false;P.pre={from,to};P.sel=null;render();return true}const ms=legal(c.s).filter(m=>m.from===from&&m.to===to);if(!ms.length)return false;if(ms.length>1){c.o.promo=ms;c.o.sel=null;render()}else c.move(ms[0]);return true}
 let ghost=null,drag=null;
 $('board').addEventListener('pointerdown',e=>{if(e.button>0)return;const sq=e.target.closest('[data-sq]');
  if(section==='train'){if(sq){e.preventDefault();trainClick(+sq.dataset.sq)}return}const c=ctl();if(!c)return;
  const pr=e.target.closest('[data-promo]');if(pr){const x=pr.dataset.promo,m=x==='x'?null:c.o.promo[+x];c.o.promo=null;if(m)c.move(m);else render();return}
+ if(c.pre&&P.pre&&sq){e.preventDefault();P.pre=null;P.sel=null;render();return}
  if(!sq||!c.can)return;e.preventDefault();const i=+sq.dataset.sq,p=c.s.b[i];
  if(c.o.sel!==null&&c.o.sel!==i&&attempt(c,c.o.sel,i))return;
  if(p&&p[0]===c.s.t){drag={from:i,x:e.clientX,y:e.clientY,again:c.o.sel===i};c.o.sel=i}else c.o.sel=null;render()});
@@ -804,6 +808,34 @@ document.addEventListener('pointerup',e=>{const d=drag;if(!d)return;const moved=
  const sq=document.elementFromPoint(e.clientX,e.clientY)?.closest('#board [data-sq]'),to=sq?+sq.dataset.sq:-1;
  if(moved){skipSlide=true;let ok=false;try{ok=to>=0&&to!==d.from&&c.can&&attempt(c,d.from,to)}finally{skipSlide=false}if(ok)return;render()}else if(d.again){c.o.sel=null;render()}});
 document.addEventListener('pointercancel',endDrag);
+
+// setas e círculos do usuário (arrastar com o botão direito ou esquerdo; clique solto limpa)
+const UA={list:[],from:-1,btn:0,cur:-1,on:false,use:false};
+function uaSvg(){let v=$('uarrows');if(!v){v=document.createElementNS('http://www.w3.org/2000/svg','svg');v.id='uarrows';v.setAttribute('viewBox','0 0 8 8');v.style.cssText='position:absolute;pointer-events:none;z-index:7;overflow:visible';$('left').appendChild(v)}return v}
+function uaDraw(){const v=uaSvg(),b=$('board');if(!b||!b.offsetParent){v.innerHTML='';return}
+ const r=b.getBoundingClientRect(),l=$('left').getBoundingClientRect();v.style.left=(r.left-l.left)+'px';v.style.top=(r.top-l.top)+'px';v.style.width=r.width+'px';v.style.height=r.height+'px';
+ const xy=i=>{const q=flipped?63-i:i;return[q%8+.5,(q>>3)+.5]},all=UA.on&&UA.cur>=0&&UA.cur!==UA.from?UA.list.concat([{a:UA.from,b:UA.cur,t:1}]):UA.list;let h='';
+ for(const k of all){const[a,b2]=xy(k.a);if(k.a===k.b){h+=`<circle cx="${a}" cy="${b2}" r=".44" fill="none" stroke="#ffaa00" stroke-width=".085" opacity=".85"/>`;continue}
+  const[c,d]=xy(k.b),L=Math.hypot(c-a,d-b2),ux=(c-a)/L,uy=(d-b2)/L,ex=c-ux*.42,ey=d-uy*.42,sx=a+ux*.2,sy=b2+uy*.2;
+  h+=`<g opacity="${k.t?.6:.85}" fill="#ffaa00" stroke="#ffaa00" stroke-linecap="round"><line x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}" stroke-width=".17"/><path stroke="none" d="M${c} ${d}L${ex-uy*.27} ${ey+ux*.27}L${ex+uy*.27} ${ey-ux*.27}Z"/></g>`}
+ v.innerHTML=h}
+function uaClear(){if(UA.list.length||UA.on){UA.list=[];UA.on=false;uaDraw()}}
+const uaSq=e=>{const q=document.elementFromPoint(e.clientX,e.clientY)?.closest('#board [data-sq]');return q?+q.dataset.sq:-1};
+$('board').addEventListener('contextmenu',e=>e.preventDefault());$('board').addEventListener('dragstart',e=>e.preventDefault());
+$('board').addEventListener('pointerdown',e=>{if(e.button>2||e.target.closest('[data-promo]'))return;const sq=uaSq(e);if(sq<0)return;
+ if(e.button===0){if(section==='train')return;const c=ctl();if(c&&c.can){const p=c.s.b[sq];if(c.o.sel!==null||(p&&p[0]===c.s.t)){uaClear();return}}}
+ else e.preventDefault();
+ UA.use=true;UA.on=true;UA.from=UA.cur=sq;UA.btn=e.button},true);
+document.addEventListener('pointermove',e=>{if(!UA.on)return;const q=uaSq(e);if(q!==UA.cur){UA.cur=q;uaDraw()}});
+document.addEventListener('pointerup',e=>{if(!UA.on)return;UA.on=false;const q=uaSq(e),a=UA.from;
+ if(q<0||q===a){if(UA.btn===2){const i=UA.list.findIndex(k=>k.a===a&&k.b===a);i>=0?UA.list.splice(i,1):UA.list.push({a,b:a})}else if(UA.btn===0)UA.list=[]}
+ else{const i=UA.list.findIndex(k=>k.a===a&&k.b===q);i>=0?UA.list.splice(i,1):UA.list.push({a,b:q})}
+ uaDraw()});
+document.addEventListener('pointercancel',()=>{UA.on=false;uaDraw()});
+document.addEventListener('click',e=>{if(!e.target.closest('#board')&&e.target.closest('button'))uaClear()});
+document.addEventListener('keydown',e=>{if(/^Arrow|^Home$|^End$|^f$/i.test(e.key))uaClear()});
+if(window.ResizeObserver){const ro=new ResizeObserver(uaDraw);ro.observe($('board'));ro.observe($('left'))}
+addEventListener('resize',uaDraw);
 setElo(1200);
 
 // ---------- seções extras ----------
