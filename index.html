@@ -1065,19 +1065,15 @@ if('speechSynthesis' in window){loadVoices();speechSynthesis.addEventListener&&s
 function pickVoice(id){const pt=voices.filter(v=>/^pt/i.test(v.lang));if(!pt.length)return null;const ix=COACHES.findIndex(c=>c.id===id);
  const fem=pt.filter(v=>/fem|maria|luciana|francisca|google/i.test(v.name)),mas=pt.filter(v=>/masc|daniel|felipe|antonio|male/i.test(v.name));
  const pool=id==='mittens'?(fem.length?fem:pt):(mas.length?mas:pt);return pool[ix%pool.length]}
-let MIT=null;
-function stopTalk(){clearTimeout(talkT);if(MIT){MIT.pause();MIT=null}try{speechSynthesis.cancel()}catch(e){}try{SAC.pause();SAC.currentTime=0}catch(e){}}
+function stopTalk(){clearTimeout(talkT);try{speechSynthesis.cancel()}catch(e){}try{SAC.pause();SAC.currentTime=0}catch(e){}}
 function isSac(){if(!G||!ply)return false;const r=R[ply-1];return !!r&&!['mistake','miss','blunder','inaccuracy'].includes(r.cls)&&isSacrifice(G.states[ply-1],G.moves[ply-1])}
 function coachTalk(){stopTalk();if(!G||!ply||section!=='review'||current!=='review')return;const r=R[ply-1];if(!r)return;
  talkT=setTimeout(()=>{const id=coachId();
   if(id==='gotham'&&isSac()){SAC.currentTime=0;SAC.play().catch(()=>{});return}
-  // Mittens: clipes gravados na pasta mittens/ (veja gerar_mittens.py); sem o clipe, cai na voz do navegador
-  if(id==='mittens'&&location.protocol.startsWith('http')){const a=new Audio(`mittens/${r.cls}${ply%2}.mp3`);a.volume=1;MIT=a;a.onerror=()=>{if(MIT===a){MIT=null;say()}};a.play().catch(()=>{if(MIT===a){MIT=null;say()}});return}
-  say();function say(){
   if(!('speechSynthesis' in window))return;
   const txt=coachLine(r,G.moves[ply-1],G.states[ply-1].t,ply,true).replace(/[^\p{L}\p{N}\s.,!?:;'-]/gu,'').replace(/\s+/g,' ').trim();
   const u=new SpeechSynthesisUtterance(txt),v=pickVoice(id),cfg=VOICE[id];u.lang='pt-BR';if(v){u.voice=v;u.lang=v.lang}u.pitch=cfg.pitch;u.rate=cfg.rate;u.volume=1;
-  try{speechSynthesis.speak(u)}catch(e){}}},320)}
+  try{speechSynthesis.speak(u)}catch(e){}},320)}
 // seletor de guia
 function pickCoach(){let o=$('cpick');if(o)o.remove();o=document.createElement('div');o.id='cpick';o.setAttribute('role','dialog');o.setAttribute('aria-label','Escolher guia');
  o.innerHTML=`<div class="cbox"><div class="ch"><b>Escolha quem guia sua revisão</b><button type="button" data-cx title="Fechar">✕</button></div><div class="cgrid">${COACHES.map(c=>`<button type="button" data-coach="${c.id}" class="${c.id===coachId()?'on':''}"><img src="${c.id==='peao'?PIECE.wP:COACH_IMG[c.id]}" alt=""><b>${c.name}</b><small>${c.tag}</small></button>`).join('')}</div><p class="cnote">Os personagens são só estilo. As falas são geradas pelo site, não são falas reais.</p></div>`;
