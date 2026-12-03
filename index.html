@@ -242,6 +242,23 @@ img.mi{width:15px;height:15px;vertical-align:-2px;margin-right:3px}
 #cpick .cgrid button:hover{background:#3a3835}#cpick .cgrid button.on{border-color:#81b64c}
 #cpick .cgrid img{width:84px;height:84px;border-radius:12px;object-fit:cover;background:none}#cpick .cgrid b{font-size:16px}#cpick .cgrid small{color:#a8a7a5;font-size:13px;line-height:1.3}
 #cpick .cnote{margin:12px 0 0;color:#8a8987;font-size:12px;text-align:center}
+
+/* acabamento: foco, rolagem, interações e movimento reduzido */
+::selection{background:#81b64c66}
+*{scrollbar-width:thin;scrollbar-color:#4b4845 transparent}
+::-webkit-scrollbar{width:9px;height:9px}::-webkit-scrollbar-thumb{background:#4b4845;border-radius:6px}::-webkit-scrollbar-thumb:hover{background:#625f5b}
+button,[data-sec],.card2{transition:background-color .15s,border-color .15s,transform .12s,box-shadow .15s,color .15s}
+button:not(:disabled):active{transform:translateY(1px) scale(.985)}
+:focus-visible{outline:2px solid #81b64c;outline-offset:2px;border-radius:6px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.big:not(:disabled):hover{filter:brightness(1.08);box-shadow:0 6px 18px #81b64c33}
+#board{box-shadow:0 10px 34px #0007}
+.card2:hover{transform:translateY(-3px);border-color:#81b64c;box-shadow:0 10px 22px #0006}.card2:hover svg{color:#a3d160}
+#right,#pp,#pp-x{box-shadow:0 8px 28px #0005}
+.sq.hl-last,.hl{transition:background-color .15s}
+textarea,select,input[type=text]{transition:border-color .15s,box-shadow .15s}
+textarea:focus,select:focus,input[type=text]:focus{outline:none;border-color:#81b64c;box-shadow:0 0 0 3px #81b64c33}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style></head><body><main>
 <nav id="side" aria-label="Seções"><button id="sideBtn" type="button" aria-controls="side" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" class="si"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div id="brandRow"><img id="brand" alt=""><b>Xadrez</b></div><button data-sec="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Início</span></button><button data-sec="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/><path d="M7.5 10.5l2 2 4-4"/></svg><span>Revisão</span></button><button data-sec="play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Jogar</span></button><button data-sec="puzzle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M4 7h5a3 3 0 1 1 6 0h5v5a3 3 0 1 0 0 6v3H4z"/></svg><span>Desafios</span></button><button data-sec="openings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1z"/><path d="M12 6v14"/></svg><span>Aberturas</span></button><button data-sec="train"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span>Treino</span></button><button data-sec="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span>Histórico</span></button><button data-sec="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Ajustes</span></button><button id="sfDot" role="status">Conectando Stockfish...</button></nav>
 <section id="left">
@@ -494,7 +511,7 @@ res.push({cls:c,loss,before,after,acc,best:bm,color:s.t})});return res}
 function accuracy(res,color){const a=res.filter(r=>r.color===color).map(r=>r.acc);if(!a.length)return null;const mean=a.reduce((x,y)=>x+y,0)/a.length,harm=a.length/a.reduce((x,y)=>x+1/Math.max(y,1),0);return(mean+harm)/2}
 
 // ---------- interface ----------
-const CLS={brilliant:['Brilhante','#1baca6'],great:['Excelente','#5c8bb0'],best:['Melhor','#81b64c'],excellent:['Ótimo','#73b938'],good:['Bom','#95af8a'],book:['Livro','#a88865'],inaccuracy:['Imprecisão','#f4c430'],mistake:['Erro','#ffa459'],miss:['Chance Perdida','#ff7769'],blunder:['Capivarada','#ca3431']};
+const CLS={brilliant:['Brilhante','#1baca6'],great:['Ótimo','#5c8bb0'],best:['Melhor','#81b64c'],excellent:['Excelente','#73b938'],good:['Bom','#95af8a'],book:['Livro','#a88865'],inaccuracy:['Imprecisão','#f4c430'],mistake:['Erro','#ffa459'],miss:['Chance Perdida','#ff7769'],blunder:['Capivarada','#ca3431']};
 const $=id=>document.getElementById(id);
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let G=null,E=[],R=[],ply=0,flipped=false,engines=[],run=0,timer=null,localSF=null,arrowOn=true,busy=false,section='review',showAn=true,pane='an',usedDepth=10;
@@ -1046,37 +1063,21 @@ const PAWN_SVG=document.querySelector('#v-load .coach>svg').outerHTML;
 const coachFace=()=>{const id=coachId();return id==='peao'?PAWN_SVG:`<img class="mascot cface" src="${COACH_IMG[id]}" alt="${coachInfo().name}" title="Trocar de guia">`};
 const coachAvatar=()=>{const id=coachId();return`<img class="cav" src="${id==='peao'?PIECE.wP:COACH_IMG[id]}" alt="">`};
 function applyCoach(){document.querySelectorAll('.coach>.mascot').forEach(e=>{e.outerHTML=coachFace()});document.body.dataset.coach=coachId()}
-// fala do guia sobre um lance da revisão (plain=true devolve texto para a voz)
-function coachLine(r,m,color,i,plain){const t=TONE[coachId()][TIER[r.cls]],intro=t[i%t.length],s=plain?spokenSan(m.san):fig(m.san,color),b=r.best?(plain?spokenSan(r.best.san):fig(r.best.san,color)):'',
+// fala do guia sobre um lance da revisão
+function coachLine(r,m,color,i){const t=TONE[coachId()][TIER[r.cls]],intro=t[i%t.length],s=fig(m.san,color),b=r.best?fig(r.best.san,color):'',
  detail={brilliant:`${s} é brilhante: o sacrifício compensa.`,great:`${s} é o único lance que segura a vantagem.`,best:`${s} é o melhor lance da posição.`,excellent:`${s} quase empata com o melhor lance.`,good:`${s} é um lance bom.`,book:`${s} é teoria de abertura.`,
   inaccuracy:`${s} é uma imprecisão.${b?` Melhor: ${b}.`:''}`,mistake:`${s} é um erro.${b?` Melhor: ${b}.`:''}`,miss:`${s} deixa passar uma chance.${b?` Melhor: ${b}.`:''}`,blunder:`${s} é um erro grave.${b?` Melhor: ${b}.`:''}`}[r.cls];
  return`${intro} ${detail}`}
-// lance em português falado: Cf3 vira "cavalo f 3"
-function spokenSan(x){if(/^O-O-O/.test(x))return'roque grande'+(/[+#]/.test(x)?(x.includes('#')?', xeque-mate':', xeque'):'');if(/^O-O/.test(x))return'roque pequeno'+(/[+#]/.test(x)?(x.includes('#')?', xeque-mate':', xeque'):'');
- const P={N:'cavalo',B:'bispo',R:'torre',Q:'dama',K:'rei'};let o=x.replace(/[+#]/,''),f=P[o[0]]||'peão';if(P[o[0]])o=o.slice(1);
- const pr=o.match(/=([NBRQ])/);o=o.replace(/=[NBRQ]/,'');const cap=o.includes('x');o=o.replace('x','');const sq=o.slice(-2).replace(/([a-h])([1-8])/,'$1 $2');
- return`${f}${cap?' captura':''} ${sq}${pr?' promove a '+P[pr[1]]:''}${x.includes('#')?', xeque-mate':x.includes('+')?', xeque':''}`}
-// voz do guia: voz do navegador (sem imitar ninguém), tom e ritmo próprios; só o GothamChess toca o áudio no sacrifício
-const VOICE={peao:{pitch:.8,rate:.92},mittens:{pitch:1.9,rate:1.08},magnus:{pitch:.85,rate:.95},hikaru:{pitch:1.05,rate:1.3},gotham:{pitch:1.1,rate:1.12}};
+// só o GothamChess fala, e só no sacrifício: toca o áudio enviado (sem voz de IA)
 const SAC=new Audio(SAC_SOUND);SAC.volume=1;SAC.preload='auto';
-let voices=[],talkT=0;
-function loadVoices(){if('speechSynthesis' in window)voices=speechSynthesis.getVoices()}
-if('speechSynthesis' in window){loadVoices();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',loadVoices)}
-function pickVoice(id){const pt=voices.filter(v=>/^pt/i.test(v.lang));if(!pt.length)return null;const ix=COACHES.findIndex(c=>c.id===id);
- const fem=pt.filter(v=>/fem|maria|luciana|francisca|google/i.test(v.name)),mas=pt.filter(v=>/masc|daniel|felipe|antonio|male/i.test(v.name));
- const pool=id==='mittens'?(fem.length?fem:pt):(mas.length?mas:pt);return pool[ix%pool.length]}
-function stopTalk(){clearTimeout(talkT);try{speechSynthesis.cancel()}catch(e){}try{SAC.pause();SAC.currentTime=0}catch(e){}}
+let talkT=0;
+function stopTalk(){clearTimeout(talkT);try{SAC.pause();SAC.currentTime=0}catch(e){}}
 function isSac(){if(!G||!ply)return false;const r=R[ply-1];return !!r&&!['mistake','miss','blunder','inaccuracy'].includes(r.cls)&&isSacrifice(G.states[ply-1],G.moves[ply-1])}
-function coachTalk(){stopTalk();if(!G||!ply||section!=='review'||current!=='review')return;const r=R[ply-1];if(!r)return;
- talkT=setTimeout(()=>{const id=coachId();
-  if(id==='gotham'&&isSac()){SAC.currentTime=0;SAC.play().catch(()=>{});return}
-  if(!('speechSynthesis' in window))return;
-  const txt=coachLine(r,G.moves[ply-1],G.states[ply-1].t,ply,true).replace(/[^\p{L}\p{N}\s.,!?:;'-]/gu,'').replace(/\s+/g,' ').trim();
-  const u=new SpeechSynthesisUtterance(txt),v=pickVoice(id),cfg=VOICE[id];u.lang='pt-BR';if(v){u.voice=v;u.lang=v.lang}u.pitch=cfg.pitch;u.rate=cfg.rate;u.volume=1;
-  try{speechSynthesis.speak(u)}catch(e){}},320)}
+function coachTalk(){stopTalk();if(!G||!ply||section!=='review'||current!=='review'||coachId()!=='gotham'||!isSac())return;
+ talkT=setTimeout(()=>{SAC.currentTime=0;SAC.play().catch(()=>{})},320)}
 // seletor de guia
 function pickCoach(){let o=$('cpick');if(o)o.remove();o=document.createElement('div');o.id='cpick';o.setAttribute('role','dialog');o.setAttribute('aria-label','Escolher guia');
- o.innerHTML=`<div class="cbox"><div class="ch"><b>Escolha quem guia sua revisão</b><button type="button" data-cx title="Fechar">✕</button></div><div class="cgrid">${COACHES.map(c=>`<button type="button" data-coach="${c.id}" class="${c.id===coachId()?'on':''}"><img src="${c.id==='peao'?PIECE.wP:COACH_IMG[c.id]}" alt=""><b>${c.name}</b><small>${c.tag}</small></button>`).join('')}</div><p class="cnote">Os personagens são só estilo. As falas são geradas pelo site, não são falas reais.</p></div>`;
+ o.innerHTML=`<div class="cbox"><div class="ch"><b>Escolha quem guia sua revisão</b><button type="button" data-cx title="Fechar">✕</button></div><div class="cgrid">${COACHES.map(c=>`<button type="button" data-coach="${c.id}" class="${c.id===coachId()?'on':''}"><img src="${c.id==='peao'?PIECE.wP:COACH_IMG[c.id]}" alt=""><b>${c.name}</b><small>${c.tag}</small></button>`).join('')}</div><p class="cnote">Os personagens são só estilo. As frases são geradas pelo site, não são falas reais.</p></div>`;
  o.onclick=e=>{const b=e.target.closest('[data-coach]');if(b){DB.coach=b.dataset.coach;saveDB();applyCoach();refreshCoach();o.remove();return}if(e.target===o||e.target.closest('[data-cx]'))o.remove()};
  document.body.appendChild(o);const on=o.querySelector('.on');on&&on.focus()}
 function refreshCoach(){if(typeof G!=='undefined'&&G){report();if(section==='review'&&current==='review')render()}if(EXTRA[section]&&section!=='review')EXTRA[section].enter&&section!=='puzzle'&&section!=='train'&&section!=='play'&&EXTRA[section].enter()}
