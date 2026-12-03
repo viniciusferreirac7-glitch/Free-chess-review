@@ -199,7 +199,7 @@ body{background:#302e2b!important}
 #brandRow{display:contents}#brandRow b{display:none}
 .player{height:42px;gap:10px}.av{width:38px;height:38px;border-radius:3px}.player b,.player .nm{font-size:16px;font-weight:800}
 #board{border-radius:0}
-#left{width:min(calc(100vh - 98px + var(--bar)),calc(100vw - var(--side) - var(--panel) - 58px))}
+@media(min-width:901px){#left{width:min(calc(100vh - 98px + var(--bar)),calc(100vw - var(--side) - var(--panel) - 58px))}}
 @media(min-width:1400px){
  :root{--side:212px}body.noside{--side:48px}
  #side{margin:-6px 0 -6px -8px;height:100vh;top:0;border:0;border-radius:0;background:#262421;padding:8px 8px;gap:2px}
