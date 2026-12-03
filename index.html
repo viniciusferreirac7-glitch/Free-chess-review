@@ -1025,7 +1025,7 @@ const HI={title:'Histórico',enter(){panel(`${coachHtml('yShow',DB.history.lengt
 const SET={title:'Ajustes',enter(){panel(`${coachHtml('aSay','Deixe o site do seu jeito.')}<h4>Seu nome</h4><input id="aName" maxlength="20" placeholder="Você" value="${esc(DB.name)}">
  <h4>Cor do tabuleiro</h4><div class="themes">${Object.entries(THEMES).map(([k,t])=>`<button data-theme="${k}" class="${DB.theme===k?'on':''}"><i style="background:conic-gradient(${t[2]} 25%,${t[1]} 0 50%,${t[2]} 0 75%,${t[1]} 0)"></i>${t[0]}</button>`).join('')}</div>
  <h4>Tabuleiro</h4><label class="check"><input type="checkbox" data-opt="coords" ${DB.coords?'checked':''}> Mostrar letras e números</label><label class="check"><input type="checkbox" data-opt="dots" ${DB.dots?'checked':''}> Mostrar bolinhas dos lances possíveis</label>
- <h4>Dados</h4><div class="btns"><button id="aWipe">Apagar histórico e recordes</button></div><small class="muted">Tudo fica salvo só neste navegador.</small><small class="muted" style="display:block;margin-top:6px">Versão 01/12 b</small>`)},draw(){drawBoard(parseFen(START));bars(['Pretas',''],[esc(myName()),'Prévia'])}};
+ <h4>Dados</h4><div class="btns"><button id="aWipe">Apagar histórico e recordes</button></div><small class="muted">Tudo fica salvo só neste navegador.</small><small class="muted" style="display:block;margin-top:6px">Versão 03/12 sem vozes</small>`)},draw(){drawBoard(parseFen(START));bars(['Pretas',''],[esc(myName()),'Prévia'])}};
 const EXTRA={home:HOME,puzzle:PZ,openings:OP,train:TR,history:HI,settings:SET};
 // ----- cliques do painel -----
 $('pp-x').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
