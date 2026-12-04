@@ -867,8 +867,9 @@ const canMove=()=>P.on&&!P.over&&!P.promo&&pState().t===P.me;
 const canPre=()=>P.on&&!P.over&&!P.promo&&pState().t!==P.me;
 function tryMove(from,to){const ms=legal(pState()).filter(m=>m.from===from&&m.to===to);if(!ms.length)return false;
  if(ms.length>1){P.promo=ms;P.sel=null;render()}else playMove(ms[0]);return true}
+function shownElo(){return P.bot&&P.bot.show!=null?P.bot.show:P.elo}
 function oppName(){return P.bot?P.bot.n:'Stockfish'}
-function saveGame(){const sf=`${oppName()} (${P.elo})`;remember({id:P.moves.map(m=>m.san).join(' '),me:P.me,white:P.me==='w'?myName():sf,black:P.me==='b'?myName():sf,res:P.over.res,pgn:playPgn(),moves:P.moves.length})}
+function saveGame(){const sf=`${oppName()} (${shownElo()})`;remember({id:P.moves.map(m=>m.san).join(' '),me:P.me,white:P.me==='w'?myName():sf,black:P.me==='b'?myName():sf,res:P.over.res,pgn:playPgn(),moves:P.moves.length})}
 function takeBack(){if(!P.moves.length||P.thinking)return;let n=pState().t===P.me?2:1;
  // com as pretas, o primeiro lance do Stockfish não é desfeito
  if(P.me==='b'&&P.moves.length<2)return;n=Math.min(n,P.moves.length);stopEngine();P.pre=null;P.moves.splice(-n);P.states.splice(-n);P.over=null;P.sel=null;P.promo=null;P.error='';render();if(pState().t!==P.me)engineTurn()}
@@ -877,10 +878,10 @@ function dlPgn(text,name){const a=document.createElement('a');a.href=URL.createO
 function pgnName(){return 'partida-'+new Date().toISOString().slice(0,10)+'-'+oppName().toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.pgn'}
 function newSetup(){stopEngine();Object.assign(P,{on:false,over:null,states:[parseFen(START)],moves:[],sel:null,promo:null,pre:null,error:''});flipped=P.color==='b';render()}
 function playPgn(){const d=new Date().toISOString().slice(0,10).replace(/-/g,'.'),sf=oppName().replace(/["\\\][\[]/g,''),safe=myName().replace(/["\\\]\[]/g,''),w=P.me==='w'?safe:sf,b=P.me==='b'?safe:sf,res=P.over?P.over.res:'*';
- return`[Event "Contra ${sf}"]\n[Date "${d}"]\n[White "${w}"]\n[Black "${b}"]\n[${P.me==='w'?'Black':'White'}Elo "${P.elo}"]\n[Result "${res}"]\n${P.over?`[Termination "${P.over.why}"]\n`:''}\n${P.moves.map((m,i)=>(i%2?'':(i/2+1)+'. ')+m.san).join(' ')} ${res}\n`}
+ return`[Event "Contra ${sf}"]\n[Date "${d}"]\n[White "${w}"]\n[Black "${b}"]\n[${P.me==='w'?'Black':'White'}Elo "${shownElo()}"]\n[Result "${res}"]\n${P.over?`[Termination "${P.over.why}"]\n`:''}\n${P.moves.map((m,i)=>(i%2?'':(i/2+1)+'. ')+m.san).join(' ')} ${res}\n`}
 function playerBar(c){const s=pState(),o=c==='w'?'b':'w',count=(col,t)=>s.b.filter(x=>x===col+t).length;let cap='',diff=0;
  for(const[t,n]of Object.entries({P:8,N:2,B:2,R:2,Q:1})){for(let i=count(o,t);i<n;i++)cap+=`<img src="${PIECE[o+t]}" alt="">`;diff+=VAL[t]*(count(c,t)-count(o,t))}
- const name=!P.on?(P.color==='r'?(c==='w'?'Brancas':'Pretas'):c===P.color?esc(myName()):`${esc(oppName())} <small>(${P.elo})</small>`):c===P.me?esc(myName()):`${esc(oppName())} <small>(${P.elo})</small>`;
+ const name=!P.on?(P.color==='r'?(c==='w'?'Brancas':'Pretas'):c===P.color?esc(myName()):`${esc(oppName())} <small>(${shownElo()})</small>`):c===P.me?esc(myName()):`${esc(oppName())} <small>(${shownElo()})</small>`;
  const bs=P.bot&&(P.on?c!==P.me:c!==P.color&&P.color!=='r')?botSprite(P.bot):null;return`<div class="av ${c}"${bs?' style="background:none;overflow:hidden"':''}><img src="${bs||PIECE[c+'P']}" alt="" ${bs?'style="width:100%;height:100%;object-fit:cover"':''}></div><div class="who"><b>${name}</b><div class="cap">${cap}${diff>0?`<span>+${diff}</span>`:''}</div></div>`}
 function renderPlay(){const s=pState(),m=P.moves[P.moves.length-1],targets=P.sel!==null&&canMove()?legal(s).filter(x=>x.from===P.sel).map(x=>x.to):[],check=inCheck(s)?s.b.indexOf(s.t+'K'):-1;let h='';
  for(let v=0;v<64;v++){const i=flipped?63-v:v,f=i%8,rk=i>>3;h+=`<div class="sq${(f+rk)%2?' d':''}" data-sq="${i}">`;
@@ -1084,7 +1085,7 @@ const BOTS=[
 {n:'Yağız Kaan Erdoğmuş',elo:2719,t:'atual',f:'TUR',sub:'O turco'},
 {n:'Gukesh Dommaraju',elo:2710,t:'atual',f:'IND'},
 {n:'GothamChess',elo:2420,t:'pico',f:'USA',img:'gotham',sub:'Levy Rozman · IM'},
-{n:'Mittens',elo:300,t:'fictício',f:'GATO',img:'mittens',sub:'Gato brincalhão'}];
+{n:'Mittens',elo:3200,show:1,t:'o mais difícil',f:'GATO',img:'mittens',sub:'Gato brincalhão'}];
 BOTS.sort((a,b)=>b.elo-a.elo);
 // avatares vetoriais no estilo dos treinadores (traços genéricos, sem pretensão de retrato)
 function botSvg(a){const u='a'+Math.random().toString(36).slice(2,7),sk=a.skin,sd=a.skd||sk,h=a.hair,cl=a.cl,f=!!a.f,ey=a.eye||'#4b3524',fw=a.fw||1,er=a.er||3.6,sh=a.sh||'#f4f4ef',age=a.age||0,bc=a.bc||h,hd=a.hd||'#00000055';
@@ -1143,7 +1144,7 @@ const AV={
 'Praggnanandhaa':{skin:'#c98f66',skd:'#b3774f',hair:'#1b1512',hs:'short',cl:'#e8e4dc',cd:'#c9c4b8'},
 'Yağız Kaan Erdoğmuş':{skin:'#e8bd98',skd:'#d4a07a',hair:'#231b17',hs:'short',cl:'#c4472f',cd:'#9a3220'}};
 const botAv=b=>{const i=b.img?COACH_IMG[b.img]:AV[b.n]?botImg(AV[b.n]):null;if(i)return`<img class="bav" src="${i}" alt="">`;const hue=[...b.n].reduce((a,c)=>a+c.charCodeAt(0),0)*7%360;return`<span class="bav ini" style="background:hsl(${hue} 32% 34%)">${esc(b.n.split(' ').map(w=>w[0]).slice(0,2).join(''))}</span>`};
-const BT={title:'Bots',enter(){panel(`${coachHtml('bSay','Escolha quem você quer enfrentar.')}<div class="bots">${BOTS.map((b,i)=>`<button class="bot" data-bot="${i}">${botAv(b)}<span class="bi"><b>${esc(b.n)}</b><small>${b.sub?esc(b.sub)+' · ':''}${b.f}</small></span><span class="be"><b>${b.elo}</b><small>${b.t}</small></span></button>`).join('')}</div><small class="muted">Elo FIDE clássico: "atual" = lista de nov/2026; "pico" = melhor da carreira. A força é aproximada (Stockfish 10 limitado) e o bot não imita o estilo do jogador. Mittens é fictício. O Turco é o autômato enxadrista de 1770, com Elo apenas estimado.</small>`)},
+const BT={title:'Bots',enter(){panel(`${coachHtml('bSay','Escolha quem você quer enfrentar.')}<div class="bots">${BOTS.map((b,i)=>`<button class="bot" data-bot="${i}">${botAv(b)}<span class="bi"><b>${esc(b.n)}</b><small>${b.sub?esc(b.sub)+' · ':''}${b.f}</small></span><span class="be"><b>${b.show!=null?b.show:b.elo}</b><small>${b.t}</small></span></button>`).join('')}</div><small class="muted">Elo FIDE clássico: "atual" = lista de nov/2026; "pico" = melhor da carreira. A força é aproximada (Stockfish 10 limitado) e o bot não imita o estilo do jogador. Mittens mostra Elo 1, mas joga na força máxima (3200): o bot mais difícil do xadrez. O Turco é o autômato enxadrista de 1770, com Elo apenas estimado.</small>`)},
 draw(){drawBoard(parseFen(START));bars(['Pretas',''],['Brancas',''])}};
 function startBot(i){const b=BOTS[i];if(!b)return;P.bot=b;setElo(b.elo,true);setSection('play');startGame();applyCoach()}
 const EXTRA={bots:BT,home:HOME,puzzle:PZ,openings:OP,history:HI,settings:SET};
