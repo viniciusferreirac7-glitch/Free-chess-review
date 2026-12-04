@@ -867,6 +867,7 @@ const canMove=()=>P.on&&!P.over&&!P.promo&&pState().t===P.me;
 const canPre=()=>P.on&&!P.over&&!P.promo&&pState().t!==P.me;
 function tryMove(from,to){const ms=legal(pState()).filter(m=>m.from===from&&m.to===to);if(!ms.length)return false;
  if(ms.length>1){P.promo=ms;P.sel=null;render()}else playMove(ms[0]);return true}
+function thinkLine(){const b=P.bot;if(!b)return'Puxando a linha... o adversário está planejando.';if(b.n==='Mittens')return'Miau... planejando o seu xeque-mate.';return`${b.n.split(' ')[0]} está medindo o próximo lance...`}
 function shownElo(){return P.bot&&P.bot.show!=null?P.bot.show:P.elo}
 function oppName(){return P.bot?P.bot.n:'Stockfish'}
 function saveGame(){const sf=`${oppName()} (${shownElo()})`;remember({id:P.moves.map(m=>m.san).join(' '),me:P.me,white:P.me==='w'?myName():sf,black:P.me==='b'?myName():sf,res:P.over.res,pgn:playPgn(),moves:P.moves.length})}
@@ -893,8 +894,8 @@ function renderPlay(){const s=pState(),m=P.moves[P.moves.length-1],targets=P.sel
  $('board').innerHTML=h;$('pTop').innerHTML=playerBar(flipped?'w':'b');$('pBot').innerHTML=playerBar(flipped?'b':'w');
  document.querySelector('#pp .ptop').lastChild.textContent=P.on&&P.bot?'Jogar contra '+P.bot.n:'Jogar contra o Stockfish';$('pSetup').hidden=$('pfSetup').hidden=P.on;$('pGame').hidden=$('pfGame').hidden=!P.on;
  if(!P.on)return;
- let say;if(P.error)say=P.error;else if(P.over){const{res,why}=P.over,won=res===(P.me==='w'?'1-0':'0-1');say=res==='1/2-1/2'?`Empate por ${why}.`:won?`Você venceu por ${why}! Que fisgada.`:`Stockfish venceu por ${why}.`}
- else if(P.thinking)say=P.engine?'Stockfish pensando...':'Carregando Stockfish...';else say=inCheck(s)?'Xeque! Sua vez.':'Sua vez.';
+ let say;if(P.error)say=P.error;else if(P.over){const{res,why}=P.over,won=res===(P.me==='w'?'1-0':'0-1');say=res==='1/2-1/2'?`Empate por ${why}.`:won?`Você venceu por ${why}! Que fisgada.`:`${oppName()==='Stockfish'?'O adversário':oppName()} venceu por ${why}.`}
+ else if(P.thinking)say=P.engine?thinkLine():'Arrumando o tabuleiro...';else say=inCheck(s)?'Xeque! Sua vez.':'Sua vez.';
  $('pSay').textContent=say;
  let rows='';for(let i=0;i<P.moves.length;i+=2)rows+=`<div class="mr"><span>${i/2+1}.</span>${[i,i+1].map(j=>P.moves[j]?`<div class="mv${j===P.moves.length-1?' on':''}">${fig(P.moves[j].san,j%2?'b':'w')}</div>`:'<div></div>').join('')}</div>`;
  const box=$('pMoves');if(box.innerHTML!==rows){box.innerHTML=rows;box.scrollTop=box.scrollHeight}
@@ -1085,7 +1086,7 @@ const BOTS=[
 {n:'Yağız Kaan Erdoğmuş',elo:2719,t:'atual',f:'TUR',sub:'O turco'},
 {n:'Gukesh Dommaraju',elo:2710,t:'atual',f:'IND'},
 {n:'GothamChess',elo:2420,t:'pico',f:'USA',img:'gotham',sub:'Levy Rozman · IM'},
-{n:'Mittens',elo:3200,show:1,t:'o mais difícil',f:'GATO',img:'mittens',sub:'Gato brincalhão'}];
+{n:'Mittens',elo:3200,show:1,t:'miau',f:'GATO',img:'mittens',sub:'Gato brincalhão'}];
 BOTS.sort((a,b)=>b.elo-a.elo);
 // avatares vetoriais no estilo dos treinadores (traços genéricos, sem pretensão de retrato)
 function botSvg(a){const u='a'+Math.random().toString(36).slice(2,7),sk=a.skin,sd=a.skd||sk,h=a.hair,cl=a.cl,f=!!a.f,ey=a.eye||'#4b3524',fw=a.fw||1,er=a.er||3.6,sh=a.sh||'#f4f4ef',age=a.age||0,bc=a.bc||h,hd=a.hd||'#00000055';
@@ -1144,7 +1145,7 @@ const AV={
 'Praggnanandhaa':{skin:'#c98f66',skd:'#b3774f',hair:'#1b1512',hs:'short',cl:'#e8e4dc',cd:'#c9c4b8'},
 'Yağız Kaan Erdoğmuş':{skin:'#e8bd98',skd:'#d4a07a',hair:'#231b17',hs:'short',cl:'#c4472f',cd:'#9a3220'}};
 const botAv=b=>{const i=b.img?COACH_IMG[b.img]:AV[b.n]?botImg(AV[b.n]):null;if(i)return`<img class="bav" src="${i}" alt="">`;const hue=[...b.n].reduce((a,c)=>a+c.charCodeAt(0),0)*7%360;return`<span class="bav ini" style="background:hsl(${hue} 32% 34%)">${esc(b.n.split(' ').map(w=>w[0]).slice(0,2).join(''))}</span>`};
-const BT={title:'Bots',enter(){panel(`${coachHtml('bSay','Escolha quem você quer enfrentar.')}<div class="bots">${BOTS.map((b,i)=>`<button class="bot" data-bot="${i}">${botAv(b)}<span class="bi"><b>${esc(b.n)}</b><small>${b.sub?esc(b.sub)+' · ':''}${b.f}</small></span><span class="be"><b>${b.show!=null?b.show:b.elo}</b><small>${b.t}</small></span></button>`).join('')}</div><small class="muted">Elo FIDE clássico: "atual" = lista de nov/2026; "pico" = melhor da carreira. A força é aproximada (Stockfish 10 limitado) e o bot não imita o estilo do jogador. Mittens mostra Elo 1, mas joga na força máxima (3200): o bot mais difícil do xadrez. O Turco é o autômato enxadrista de 1770, com Elo apenas estimado.</small>`)},
+const BT={title:'Bots',enter(){panel(`${coachHtml('bSay','Escolha quem você quer enfrentar.')}<div class="bots">${BOTS.map((b,i)=>`<button class="bot" data-bot="${i}">${botAv(b)}<span class="bi"><b>${esc(b.n)}</b><small>${b.sub?esc(b.sub)+' · ':''}${b.f}</small></span><span class="be"><b>${b.show!=null?b.show:b.elo}</b><small>${b.t}</small></span></button>`).join('')}</div><small class="muted">Elo FIDE clássico: "atual" = lista de nov/2026; "pico" = melhor da carreira. A força é aproximada (Stockfish 10 limitado) e o bot não imita o estilo do jogador. O Turco é o autômato enxadrista de 1770, com Elo apenas estimado.</small>`)},
 draw(){drawBoard(parseFen(START));bars(['Pretas',''],['Brancas',''])}};
 function startBot(i){const b=BOTS[i];if(!b)return;P.bot=b;setElo(b.elo,true);setSection('play');startGame();applyCoach()}
 const EXTRA={bots:BT,home:HOME,puzzle:PZ,openings:OP,history:HI,settings:SET};
