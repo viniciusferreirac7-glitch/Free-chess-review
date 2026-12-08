@@ -290,6 +290,48 @@ button{font-family:inherit}
 .bi{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}.bi b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bi small{color:#a5a39e;font-size:12px}
 .be{display:flex;flex-direction:column;align-items:flex-end;gap:2px}.be b{font-size:18px;color:#a3d160}.be small{color:#a5a39e;font-size:11px;text-transform:uppercase;letter-spacing:.5px}
 #pBtns{flex-wrap:wrap}#pBtns button{flex:1 1 30%}
+/* polimento visual v3 */
+:root{--gold:#f5c542;--ink:#ecebe8}
+body{background:radial-gradient(900px 600px at 18% -8%,#3b3a34 0,transparent 60%),radial-gradient(800px 600px at 100% 110%,#2f3a27 0,transparent 55%),#232220}
+#side{background:linear-gradient(180deg,#2b2a27,#222120);border-right:1px solid #ffffff0d}
+#side [data-sec]{transition:background .15s,transform .15s,color .15s;color:#cfcdc8}
+#side [data-sec]:hover{transform:translateX(3px);color:#fff}
+#side [data-sec].on{color:#fff;background:linear-gradient(90deg,#81b64c33,#81b64c0a);box-shadow:inset 3px 0 #81b64c,0 4px 16px #0004}
+#side [data-sec].on .si{color:#a3d160;filter:drop-shadow(0 0 6px #81b64c66)}
+#brandRow b,.brand b{background:linear-gradient(90deg,#fff,#cfe9a8);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.4px}
+#sfDot{box-shadow:0 0 0 3px #81b64c33,0 0 10px #81b64c}
+.ptop{background:linear-gradient(180deg,#2e2c28,#23221f);box-shadow:0 6px 18px #0003;border-bottom:1px solid #ffffff10;letter-spacing:.3px}
+.bubble{box-shadow:0 8px 22px #0005;border-radius:14px;font-weight:600}
+.bubble:before{filter:drop-shadow(-2px 2px 2px #0002)}
+.coach>.mascot,.coach>.cface{filter:drop-shadow(0 6px 10px #0006);transition:transform .25s}
+.coach:hover>.mascot,.coach:hover>.cface{transform:translateY(-3px) rotate(-3deg)}
+.card2{padding:14px 12px}
+.cards .card2:nth-child(6n+1) svg{color:#81b64c}.cards .card2:nth-child(6n+2) svg{color:#5fa8e6}.cards .card2:nth-child(6n+3) svg{color:#f5c542}
+.cards .card2:nth-child(6n+4) svg{color:#c58bf0}.cards .card2:nth-child(6n+5) svg{color:#ff8a65}.cards .card2:nth-child(6n) svg{color:#6fd3c4}
+.card2 b{font-size:15px}
+.card2:hover{border-color:#81b64c88;box-shadow:0 10px 24px #0006,0 0 0 1px #81b64c44}
+.stat{background:linear-gradient(160deg,#363430,#2c2a27);border:1px solid #ffffff0d;box-shadow:0 3px 10px #0003}
+.stat b{background:linear-gradient(180deg,#fff,#c9e5a0);-webkit-background-clip:text;background-clip:text;color:transparent}
+h4{color:#a5a39e;letter-spacing:1.4px}
+#eloBox{background:linear-gradient(160deg,#363430,#2a2825);border:1px solid #ffffff10;box-shadow:inset 0 1px #ffffff10,0 6px 18px #0004}
+#eloNum{background:linear-gradient(180deg,#fff 30%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+#elo{accent-color:#81b64c}
+[data-elo]{border-radius:12px;transition:transform .12s,border-color .15s,background .15s}[data-elo]:hover{transform:translateY(-2px)}
+[data-elo].on{background:linear-gradient(160deg,#3d4a30,#2f3a26);border-color:#81b64c}
+.player{border-radius:8px;transition:background .2s}
+.player .av{border-radius:8px;box-shadow:0 2px 8px #0005}
+.player b{font-size:15px}
+.big{font-size:20px;letter-spacing:.4px}
+.empty{background:#ffffff05}
+#board{box-shadow:0 0 0 6px #2b2a27,0 0 0 7px #ffffff10,0 20px 50px #000b}
+#graph2,#miniGraph{border-radius:10px;overflow:hidden;box-shadow:inset 0 0 0 1px #ffffff12}
+#table .box,#rating .box,#players .box{border-radius:8px;box-shadow:0 2px 8px #0003}
+.bot{transition:transform .15s,border-color .15s,box-shadow .15s}.bot .bav{box-shadow:0 3px 10px #0006}
+.be b{text-shadow:0 0 12px #81b64c55}
+::-webkit-scrollbar-thumb{background:linear-gradient(#59564f,#46443f);border-radius:10px}
+@keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.coach>.mascot{animation:floaty 4s ease-in-out infinite}
+@media(prefers-reduced-motion:reduce){.coach>.mascot{animation:none}}
 </style></head><body><main>
 <nav id="side" aria-label="Seções"><button id="sideBtn" type="button" aria-controls="side" aria-expanded="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" class="si"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div id="brandRow"><img id="brand" alt=""><b>Xadrez</b></div><button data-sec="home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Início</span></button><button data-sec="review"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><circle cx="10.5" cy="10.5" r="7"/><path d="M16 16l5 5"/><path d="M7.5 10.5l2 2 4-4"/></svg><span>Revisão</span></button><button data-sec="play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M7 4l13 8-13 8z" fill="currentColor"/></svg><span>Jogar</span></button><button data-sec="bots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4v4M9 13h.01M15 13h.01M9 16.5h6"/></svg><span>Bots</span></button><button data-sec="puzzle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M4 7h5a3 3 0 1 1 6 0h5v5a3 3 0 1 0 0 6v3H4z"/></svg><span>Desafios</span></button><button data-sec="openings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1z"/><path d="M12 6v14"/></svg><span>Aberturas</span></button><button data-sec="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span>Histórico</span></button><button data-sec="settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" class="si"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg><span>Ajustes</span></button><button id="sfDot" role="status">Conectando Stockfish...</button></nav>
 <section id="left">
