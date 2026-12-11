@@ -30,7 +30,7 @@ main{display:flex;gap:24px;justify-content:center;align-items:flex-start;flex-wr
 .sq b{position:absolute;font-size:2.6cqw;line-height:1;z-index:1}
 .rk{left:.6cqw;top:.7cqw}.fl{right:.6cqw;bottom:.4cqw}
 .badge{position:absolute;width:42%;height:42%;top:-15%;right:-15%;z-index:3;filter:drop-shadow(0 2px 2px #0006);animation:pop .25s ease-out}
-.badge.bl{right:auto;left:-12%;top:-14%}
+.badge.nb{animation:none}
 @keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.15)}}
 #arrow{position:absolute;inset:0;pointer-events:none;z-index:2}
 button,select{background:#3d3a37;color:#fff;border:0;border-radius:6px;padding:9px 14px;font:inherit;cursor:pointer}
@@ -1072,19 +1072,23 @@ async function engineTurn(){const token=P.token;if(!P.on||P.over||P.thinking)ret
  finally{clearTimeout(guard)}}
 // revisão em tempo real dos meus lances (selo no canto superior esquerdo da casa)
 const LIVE={w:null,tok:0,ev:[],cls:[],busy:false};
-function liveReset(keep){LIVE.tok++;if(LIVE.w){LIVE.w.terminate();LIVE.w=null}LIVE.busy=false;LIVE.ev.length=Math.min(LIVE.ev.length,keep||0);LIVE.cls=[]}
-function liveBadge(){const n=P.moves.length;let j=n-1;while(j>=0&&P.states[j].t!==P.me)j--;if(j<0)return null;const r=LIVE.cls[j];if(!r||r.color!==P.me)return null;
+function liveReset(keep){LIVE.tok++;if(LIVE.w){LIVE.w.terminate();LIVE.w=null}LIVE.busy=false;LIVE.ev.length=Math.min(LIVE.ev.length,keep||0);LIVE.cls=LIVE.cls.slice(0,Math.max(0,(keep||0)-1))}
+function liveBadge(){const n=P.moves.length;let j=n-1;while(j>=0&&P.states[j].t!==P.me)j--;if(j<0)return null;const r=LIVE.cls[j];if(!r)return null;
  if(j<n-1&&P.moves[n-1].to===P.moves[j].to)return null;return{sq:P.moves[j].to,cls:r.cls}}
-async function liveRun(){if(LIVE.busy||!P.on&&!P.moves.length)return;LIVE.busy=true;const tok=LIVE.tok;
- try{if(!LIVE.w){const w=await loadEngine();if(tok!==LIVE.tok){w.terminate();return}for(const o of['MultiPV value 3','Hash value 16'])w.postMessage('setoption name '+o);w.postMessage('ucinewgame');LIVE.w=w}
+function liveOne(j){const r=classify({tags:{FEN:1},moves:[P.moves[j]],states:[P.states[j],P.states[j+1]]},[LIVE.ev[j],LIVE.ev[j+1]])[0];
+ // as primeiras jogadas são sempre livro: ainda não dá para saber a abertura
+ if(r.loss<0.1&&(j<6||book().has(key(P.states[j+1]))))r.cls='book';return r}
+async function liveRun(){if(LIVE.busy||!P.moves.length)return;LIVE.busy=true;const tok=LIVE.tok;
+ try{if(!LIVE.w){const w=await loadEngine();if(tok!==LIVE.tok){w.terminate();return}for(const o of['MultiPV value 3','Hash value 32'])w.postMessage('setoption name '+o);w.postMessage('ucinewgame');LIVE.w=w}
   const base=fen(P.states[0]);
-  for(let i=0;i<P.states.length;i++){if(LIVE.ev[i])continue;const s=P.states[i];let r;
+  const ensure=async i=>{if(LIVE.ev[i])return true;const s=P.states[i];let r;
    if(!legal(s).length)r={lines:[{score:inCheck(s)?{mate:0}:{cp:0},pv:[]}]};
-   else r=await search(LIVE.w,'position fen '+base+(i?' moves '+P.moves.slice(0,i).map(uci).join(' '):''),'10 movetime 700');
-   if(tok!==LIVE.tok)return;LIVE.ev[i]=r;
-   const before=JSON.stringify(liveBadge());let k=0;while(LIVE.ev[k])k++;
-   if(k>1){try{LIVE.cls=classify({tags:{},moves:P.moves,states:P.states},LIVE.ev.slice(0,k))}catch(e){}}
-   if(section==='play'&&JSON.stringify(liveBadge())!==before)render()}}
+   else r=await search(LIVE.w,'position fen '+base+(i?' moves '+P.moves.slice(0,i).map(uci).join(' '):''),'12 movetime 450');
+   if(tok!==LIVE.tok)return false;LIVE.ev[i]=r;return true};
+  // só o último lance meu, o mais rápido possível; os anteriores já foram avaliados
+  for(let guard=0;guard<4&&tok===LIVE.tok;guard++){const n=P.moves.length;let j=n-1;while(j>=0&&P.states[j].t!==P.me)j--;
+   if(j<0||LIVE.cls[j])break;if(!await ensure(j)||!await ensure(j+1))return;
+   LIVE.cls[j]=liveOne(j);if(section==='play')render()}}
  catch(e){}finally{if(tok===LIVE.tok)LIVE.busy=false}}
 function playMove(m){const s=pState();m.san=san(s,m);P.moves.push(m);P.states.push(apply(s,m));P.sel=null;P.promo=null;P.over=outcome();const mine=s.t===P.me;if(mine)P.pre=null;
  if(P.over){stopEngine();saveGame();P.pre=null}render();if(section==='play'){pSlide(m,s.b);pSound(m)}liveRun();if(!P.over&&pState().t!==P.me)engineTurn();
@@ -1136,7 +1140,7 @@ function renderPlay(){const s=pState(),m=P.moves[P.moves.length-1],targets=P.sel
   if(m&&(i===m.from||i===m.to))h+='<div class="hl" style="background:#f5f642"></div>';if(i===P.sel)h+='<div class="hl" style="background:#f5f642"></div>';if(P.pre&&(i===P.pre.from||i===P.pre.to))h+='<div class="hl" style="background:#ff3b3bcc"></div>';if(i===check)h+='<div class="chk"></div>';
   if(v%8===0)h+=`<b class="rk">${8-rk}</b>`;if(v>=56)h+=`<b class="fl">${'abcdefgh'[f]}</b>`;
   if(s.b[i])h+=`<img class="p" data-i="${i}" src="${PIECE[s.b[i]]}" alt="${s.b[i]}" draggable="false">`;
-  if(lb&&lb.sq===i)h+=`<img class="badge bl" src="${ICON[lb.cls]}" alt="">`;if(targets.includes(i))h+=`<div class="${s.b[i]?'ring':'dot'}"></div>`;h+='</div>'}
+  if(lb&&lb.sq===i)h+=`<img class="badge nb" src="${ICON[lb.cls]}" alt="">`;if(targets.includes(i))h+=`<div class="${s.b[i]?'ring':'dot'}"></div>`;h+='</div>'}
  if(P.promo)h+=`<div id="promo"><div>${P.promo.map((x,i)=>`<button data-promo="${i}"><img src="${PIECE[P.me+x.promo]}" alt="${NAME[x.promo]}"></button>`).join('')}<button data-promo="x" title="Cancelar">✕</button></div></div>`;
  $('board').innerHTML=h;$('pTop').innerHTML=playerBar(flipped?'w':'b');$('pBot').innerHTML=playerBar(flipped?'b':'w');
  document.querySelector('#pp .ptop').lastChild.textContent=P.on&&P.bot?'Jogar contra '+P.bot.n:'Jogar contra o Stockfish';$('pSetup').hidden=$('pfSetup').hidden=P.on;$('pGame').hidden=$('pfGame').hidden=!P.on;
