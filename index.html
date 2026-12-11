@@ -1071,6 +1071,7 @@ async function engineTurn(){const token=P.token;if(!P.on||P.over||P.thinking)ret
  catch(e){if(token!==P.token)return;stopEngine();P.error=e.message==='sem motor'?'Não consegui carregar o Stockfish.':e.message;render()}
  finally{clearTimeout(guard)}}
 // revisão em tempo real dos meus lances (selo no canto superior esquerdo da casa)
+Object.values(ICON).forEach(u=>{const i=new Image();i.src=u});
 const LIVE={w:null,tok:0,ev:[],cls:[],busy:false};
 function liveReset(keep){LIVE.tok++;if(LIVE.w){LIVE.w.terminate();LIVE.w=null}LIVE.busy=false;LIVE.ev.length=Math.min(LIVE.ev.length,keep||0);LIVE.cls=LIVE.cls.slice(0,Math.max(0,(keep||0)-1))}
 function liveBadge(){const n=P.moves.length;let j=n-1;while(j>=0&&P.states[j].t!==P.me)j--;if(j<0)return null;const r=LIVE.cls[j];if(!r)return null;
@@ -1140,7 +1141,7 @@ function renderPlay(){const s=pState(),m=P.moves[P.moves.length-1],targets=P.sel
   if(m&&(i===m.from||i===m.to))h+='<div class="hl" style="background:#f5f642"></div>';if(i===P.sel)h+='<div class="hl" style="background:#f5f642"></div>';if(P.pre&&(i===P.pre.from||i===P.pre.to))h+='<div class="hl" style="background:#ff3b3bcc"></div>';if(i===check)h+='<div class="chk"></div>';
   if(v%8===0)h+=`<b class="rk">${8-rk}</b>`;if(v>=56)h+=`<b class="fl">${'abcdefgh'[f]}</b>`;
   if(s.b[i])h+=`<img class="p" data-i="${i}" src="${PIECE[s.b[i]]}" alt="${s.b[i]}" draggable="false">`;
-  if(lb&&lb.sq===i)h+=`<img class="badge nb" src="${ICON[lb.cls]}" alt="">`;if(targets.includes(i))h+=`<div class="${s.b[i]?'ring':'dot'}"></div>`;h+='</div>'}
+  if(lb&&lb.sq===i)h+=`<img class="badge nb" decoding="sync" style="animation:none;transition:none;left:auto;right:-15%;top:-15%" src="${ICON[lb.cls]}" alt="">`;if(targets.includes(i))h+=`<div class="${s.b[i]?'ring':'dot'}"></div>`;h+='</div>'}
  if(P.promo)h+=`<div id="promo"><div>${P.promo.map((x,i)=>`<button data-promo="${i}"><img src="${PIECE[P.me+x.promo]}" alt="${NAME[x.promo]}"></button>`).join('')}<button data-promo="x" title="Cancelar">✕</button></div></div>`;
  $('board').innerHTML=h;$('pTop').innerHTML=playerBar(flipped?'w':'b');$('pBot').innerHTML=playerBar(flipped?'b':'w');
  document.querySelector('#pp .ptop').lastChild.textContent=P.on&&P.bot?'Jogar contra '+P.bot.n:'Jogar contra o Stockfish';$('pSetup').hidden=$('pfSetup').hidden=P.on;$('pGame').hidden=$('pfGame').hidden=!P.on;
