@@ -30,6 +30,7 @@ main{display:flex;gap:24px;justify-content:center;align-items:flex-start;flex-wr
 .sq b{position:absolute;font-size:2.6cqw;line-height:1;z-index:1}
 .rk{left:.6cqw;top:.7cqw}.fl{right:.6cqw;bottom:.4cqw}
 .badge{position:absolute;width:42%;height:42%;top:-15%;right:-15%;z-index:3;filter:drop-shadow(0 2px 2px #0006);animation:pop .25s ease-out}
+.badge.bl{right:auto;left:-12%;top:-14%}
 @keyframes pop{from{transform:scale(.3)}70%{transform:scale(1.15)}}
 #arrow{position:absolute;inset:0;pointer-events:none;z-index:2}
 button,select{background:#3d3a37;color:#fff;border:0;border-radius:6px;padding:9px 14px;font:inherit;cursor:pointer}
@@ -1054,7 +1055,7 @@ function outcome(){const s=pState();
  return null}
 function pSound(m){const a=AUDIO[/[+#]/.test(m.san)?'check':m.cap?'capture':'move'].cloneNode();a.play().catch(()=>{})}
 function stopEngine(){P.token++;P.thinking=false;if(P.engine){P.engine.terminate();P.engine=null}}
-async function startGame(from){stopEngine();const me=from&&from.me||(P.color==='r'?(Math.random()<.5?'w':'b'):P.color);
+async function startGame(from){stopEngine();liveReset(0);const me=from&&from.me||(P.color==='r'?(Math.random()<.5?'w':'b'):P.color);
  Object.assign(P,{on:true,over:null,states:from&&from.states?from.states.slice():[parseFen(START)],moves:from&&from.moves?from.moves.slice():[],me,sel:null,promo:null,pre:null,error:''});P.id=P.moves.length;flipped=me==='b';render();
  if(pState().t!==me)engineTurn();else prepareEngine(P.token).catch(()=>{})}
 let preparing=null;
@@ -1069,45 +1070,73 @@ async function engineTurn(){const token=P.token;if(!P.on||P.over||P.thinking)ret
   const m=pickMove(s,r.lines,c);if(!m)throw Error('O Stockfish mandou um lance inválido.');P.thinking=false;playMove(m)}
  catch(e){if(token!==P.token)return;stopEngine();P.error=e.message==='sem motor'?'Não consegui carregar o Stockfish.':e.message;render()}
  finally{clearTimeout(guard)}}
+// revisão em tempo real dos meus lances (selo no canto superior esquerdo da casa)
+const LIVE={w:null,tok:0,ev:[],cls:[],busy:false};
+function liveReset(keep){LIVE.tok++;if(LIVE.w){LIVE.w.terminate();LIVE.w=null}LIVE.busy=false;LIVE.ev.length=Math.min(LIVE.ev.length,keep||0);LIVE.cls=[]}
+function liveBadge(){const n=P.moves.length;let j=n-1;while(j>=0&&P.states[j].t!==P.me)j--;if(j<0)return null;const r=LIVE.cls[j];if(!r||r.color!==P.me)return null;
+ if(j<n-1&&P.moves[n-1].to===P.moves[j].to)return null;return{sq:P.moves[j].to,cls:r.cls}}
+async function liveRun(){if(LIVE.busy||!P.on&&!P.moves.length)return;LIVE.busy=true;const tok=LIVE.tok;
+ try{if(!LIVE.w){const w=await loadEngine();if(tok!==LIVE.tok){w.terminate();return}for(const o of['MultiPV value 3','Hash value 16'])w.postMessage('setoption name '+o);w.postMessage('ucinewgame');LIVE.w=w}
+  const base=fen(P.states[0]);
+  for(let i=0;i<P.states.length;i++){if(LIVE.ev[i])continue;const s=P.states[i];let r;
+   if(!legal(s).length)r={lines:[{score:inCheck(s)?{mate:0}:{cp:0},pv:[]}]};
+   else r=await search(LIVE.w,'position fen '+base+(i?' moves '+P.moves.slice(0,i).map(uci).join(' '):''),'10 movetime 700');
+   if(tok!==LIVE.tok)return;LIVE.ev[i]=r;
+   const before=JSON.stringify(liveBadge());let k=0;while(LIVE.ev[k])k++;
+   if(k>1){try{LIVE.cls=classify({tags:{},moves:P.moves,states:P.states},LIVE.ev.slice(0,k))}catch(e){}}
+   if(section==='play'&&JSON.stringify(liveBadge())!==before)render()}}
+ catch(e){}finally{if(tok===LIVE.tok)LIVE.busy=false}}
 function playMove(m){const s=pState();m.san=san(s,m);P.moves.push(m);P.states.push(apply(s,m));P.sel=null;P.promo=null;P.over=outcome();const mine=s.t===P.me;if(mine)P.pre=null;
- if(P.over){stopEngine();saveGame();P.pre=null}render();if(section==='play'){pSlide(m,s.b);pSound(m)}if(!P.over&&pState().t!==P.me)engineTurn();
+ if(P.over){stopEngine();saveGame();P.pre=null}render();if(section==='play'){pSlide(m,s.b);pSound(m)}liveRun();if(!P.over&&pState().t!==P.me)engineTurn();
  else if(!mine&&!P.over&&P.pre){const p=P.pre,ms=legal(pState()).filter(x=>x.from===p.from&&x.to===p.to);P.pre=null;
   if(ms.length){const mv=ms.find(x=>x.promo==='Q')||ms[0];setTimeout(()=>{if(P.on&&!P.over&&canMove()&&section==='play')playMove(mv);else if(P.on)render()},180)}else render()}}
 const canMove=()=>P.on&&!P.over&&!P.promo&&pState().t===P.me;
 const canPre=()=>P.on&&!P.over&&!P.promo&&pState().t!==P.me;
 function tryMove(from,to){const ms=legal(pState()).filter(m=>m.from===from&&m.to===to);if(!ms.length)return false;
  if(ms.length>1){P.promo=ms;P.sel=null;render()}else playMove(ms[0]);return true}
-const BOT_TALK={'Bobby Fischer':{
- think:['Desistir é a melhor opção.','Você já perdeu. Só falta admitir.','Cada lance seu é um erro novo.','Eu não jogo para empatar. Jogo para destruir.','Pense o quanto quiser. A posição não vai melhorar.'],
- turn:['Desistir é a melhor opção.','Sua posição está morta.','Jogue logo. Só adia o inevitável.','Não existe defesa. Existe só demora.'],
- check:['Xeque. Desistir é a melhor opção.','Xeque. O fim está perto.'],
- win:['Eu avisei: desistir era a melhor opção.','Fim. Foi só uma questão de tempo.'],
- lose:['Impossível... isso não se repete.','Você teve sorte. Só isso.'],
- draw:['Empate. Não me agrada.']}};
-function botSay(k,def){const t=P.bot&&BOT_TALK[P.bot.n];if(!t||!t[k])return def;const a=t[k];return a[P.moves.length%a.length]}
+const BT_=(t,c,w,l,d)=>({think:t,turn:t,check:c,win:w,lose:l,draw:d});
+const BOT_TALK={'Bobby Fischer':BT_(['Desistir é a melhor opção.','Sua posição está morta.','Eu não jogo para empatar. Jogo para destruir.','Não existe defesa. Existe só demora.'],['Xeque. Desistir é a melhor opção.','Xeque. O fim está perto.'],['Eu avisei: desistir era a melhor opção.','Fim. Foi só uma questão de tempo.'],['Impossível... isso não se repete.','Você teve sorte. Só isso.'],['Empate. Não me agrada.']),
+'Magnus Carlsen':BT_(['Aos 13 anos eu já empatava com o Kasparov.','Cinco títulos mundiais. Ainda estou com fome.','Larguei o título porque jogar sem vontade não tem graça.','Prefiro uma posição simples e um final longo.'],['Xeque. Sem pressa.'],['Final técnico. Meu preferido.'],['Boa. Agora fiquei curioso.'],['Empate? Eu ainda tentaria mais uns 60 lances.']),
+'Garry Kasparov':BT_(['Eu fui o número 1 por 20 anos.','Perdi para uma máquina. Para você, não.','Meu ataque vem do Báku e não pede licença.','Karpov aguentou 5 matches. Você aguenta quantos lances?'],['Xeque. O Rei dos Reis manda.'],['Domínio completo.'],['Você me lembrou de que ainda sei perder.'],['Empate. Eu ainda quero a revanche.']),
+'Viswanathan Anand':BT_(['O Tigre de Madras calcula rápido.','Fui campeão mundial em 2007, sem pressa e sem drama.','Em Chennai a gente aprende a ser paciente.','Perdi o título para o Magnus e voltei ao topo.'],['Xeque. Calmo, como sempre.'],['Cálculo limpo.'],['Elegante. Parabéns.'],['Empate justo.']),
+'Hikaru Nakamura':BT_(['Já joguei bala de 1 minuto na live. Isso aqui é fácil.','O chat está pedindo sua dama.','Rei do bullet. Respire fundo.','Lances rápidos, cabeça fria.'],['Xeque! Chat, viu isso?'],['GG. Fecha a live.'],['Ok, foi bom. Revanche já.'],['Empate? Chat, vaiem.']),
+'Fabiano Caruana':BT_(['Em 2018 empatei 12 partidas seguidas com o Magnus.','Fiz 7 vitórias seguidas em Saint Louis, em 2014.','Preparação é tudo. Já vi essa abertura.','Sem erros. Só isso.'],['Xeque. Preciso e frio.'],['Preparado até o fim.'],['Essa eu não tinha na preparação.'],['Empate sólido.']),
+'Javokhir Sindarov':BT_(['O Uzbequistão ganhou o ouro olímpico em 2024.','Gosto de posições vivas e perigosas.','Sou jovem, mas o tabuleiro não olha idade.','Vindo de Tashkent com sede de vitória.'],['Xeque. Ataque!'],['Para a minha equipe!'],['Parabéns. Foi merecido.'],['Empate. Fica para a próxima.']),
+'Nodirbek Abdusattorov':BT_(['Fui campeão mundial de rápidas com 17 anos.','Em 2021 ninguém me esperava. Agora todos esperam.','O blitz é onde eu vivo.','Cabeça fria, relógio rodando.'],['Xeque. Rápido!'],['Rápido e certo.'],['Você jogou bem.'],['Empate. Revanche rápida?']),
+'Praggnanandhaa':BT_(['Aos 16 anos eu venci o Magnus numa partida rápida online.','Cheguei à final da Copa do Mundo de 2023.','Minha irmã Vaishali também é mestra. Chess em família.','Venho de Chennai, onde o xadrez é cultura.'],['Xeque. Com respeito.'],['Obrigado pelo jogo!'],['Você me ensinou algo hoje.'],['Empate. Bom jogo.']),
+'Alireza Firouzja':BT_(['Fui campeão mundial de blitz aos 15 anos.','Saí do Irã, joguei pela França e cheguei a 2800.','Eu ataco. Defender não é comigo.','Gosto de caos. Você?'],['Xeque! Gosto disso.'],['Ataque perfeito.'],['Sorte sua. Só dessa vez.'],['Empate? Chato.']),
+'O Turco':BT_(['Vim de 1770, construído por Von Kempelen.','Joguei contra Napoleão e Benjamin Franklin.','Tem alguém escondido dentro de mim. Ou será que não?','Engrenagens giram. O tabuleiro responde.'],['Xeque. Clac-clac-clac.'],['O autômato vence mais uma vez.'],['Um humano me venceu. De novo.'],['Empate. Mistério mantido.']),
+'Judit Polgár':BT_(['Fui a mulher mais forte da história do xadrez.','Meu pai, László, criou três filhas campeãs.','Venci o Kasparov em 2002. Nunca vou esquecer.','Ataque primeiro. Pergunte depois.'],['Xeque. Sem hesitar.'],['Bom jogo. Foi bonito.'],['Você jogou muito bem.'],['Empate. Mereci mais.']),
+'Yağız Kaan Erdoğmuş':BT_(['Sou jovem, mas o tabuleiro não olha idade.','A Turquia também tem grandes mestres.','Cada partida é uma nova prova.','Jogo com calma e com coragem.'],['Xeque. Atenção!'],['Boa partida.'],['Parabéns, você mandou bem.'],['Empate. Seguimos.']),
+'Gukesh Dommaraju':BT_(['Fui o campeão mundial mais novo da história, aos 18 anos.','Venci o Ding Liren em Singapura, 2024.','Venho de Chennai. Sonhava com isso desde criança.','Calma. Uma partida de cada vez.'],['Xeque. Calmo.'],['Foco até o fim.'],['Muito bom. Respeito.'],['Empate. Segue o jogo.']),
+'GothamChess':BT_(['Esse lance vai virar vídeo no canal.','Lembra do Gambito Botez? Sou eu quem conta.','Se perder a dama, vira conteúdo.','Capivarada à vista.','Cuidado! Isso pode ser um blunder.'],['Xeque! Isso é conteúdo.'],['Obrigado pelo clipe, chat.'],['Você me aplicou uma capivarada!'],['Empate. Sem clique, sem vídeo.']),
+'Mittens':BT_(['Miau.','Miau? Miau.','Miiiau...','Prrrr. Miau.'],['MIAU!'],['Miau. 🐾'],['Miau... 😿'],['Miau?'])};
+function botSay(k,def){const t=P.bot&&BOT_TALK[P.bot.n];if(!t||!t[k])return def;const a=t[k],n=P.moves.length;
+ // fala só a cada 4 lances; o fim da partida sempre fala
+ if(['think','turn','check'].includes(k)&&(!n||n%4))return def;return a[Math.floor(n/4)%a.length]}
 function thinkLine(){const b=P.bot;if(!b)return'Puxando a linha... o adversário está planejando.';if(b.n==='Mittens')return'Miau... planejando o seu xeque-mate.';return`${b.n.split(' ')[0]} está medindo o próximo lance...`}
 function shownElo(){return P.bot&&P.bot.show!=null?P.bot.show:P.elo}
 function oppName(){return P.bot?P.bot.n:'Stockfish'}
 function saveGame(){const sf=`${oppName()} (${shownElo()})`;remember({id:P.moves.map(m=>m.san).join(' '),me:P.me,white:P.me==='w'?myName():sf,black:P.me==='b'?myName():sf,res:P.over.res,pgn:playPgn(),moves:P.moves.length})}
 function takeBack(){if(!P.moves.length||P.thinking)return;let n=pState().t===P.me?2:1;
  // com as pretas, o primeiro lance do Stockfish não é desfeito
- if(P.me==='b'&&P.moves.length<2)return;n=Math.min(n,P.moves.length);stopEngine();P.pre=null;P.moves.splice(-n);P.states.splice(-n);P.over=null;P.sel=null;P.promo=null;P.error='';render();if(pState().t!==P.me)engineTurn()}
+ if(P.me==='b'&&P.moves.length<2)return;n=Math.min(n,P.moves.length);stopEngine();P.pre=null;P.moves.splice(-n);P.states.splice(-n);P.over=null;liveReset(P.states.length);liveRun();P.sel=null;P.promo=null;P.error='';render();if(pState().t!==P.me)engineTurn()}
 function resign(){if(!P.on||P.over)return;P.pre=null;P.over={res:P.me==='w'?'0-1':'1-0',why:'desistência'};stopEngine();P.sel=null;P.promo=null;if(P.moves.length)saveGame();render()}
 function dlPgn(text,name){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'application/x-chess-pgn'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{a.remove();URL.revokeObjectURL(a.href)},500)}
 function pgnName(){return 'partida-'+new Date().toISOString().slice(0,10)+'-'+oppName().toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')+'.pgn'}
-function newSetup(){stopEngine();Object.assign(P,{on:false,over:null,states:[parseFen(START)],moves:[],sel:null,promo:null,pre:null,error:''});flipped=P.color==='b';render()}
+function newSetup(){stopEngine();liveReset(0);Object.assign(P,{on:false,over:null,states:[parseFen(START)],moves:[],sel:null,promo:null,pre:null,error:''});flipped=P.color==='b';render()}
 function playPgn(){const d=new Date().toISOString().slice(0,10).replace(/-/g,'.'),sf=oppName().replace(/["\\\][\[]/g,''),safe=myName().replace(/["\\\]\[]/g,''),w=P.me==='w'?safe:sf,b=P.me==='b'?safe:sf,res=P.over?P.over.res:'*';
  return`[Event "Contra ${sf}"]\n[Date "${d}"]\n[White "${w}"]\n[Black "${b}"]\n[${P.me==='w'?'Black':'White'}Elo "${shownElo()}"]\n[Result "${res}"]\n${P.over?`[Termination "${P.over.why}"]\n`:''}\n${P.moves.map((m,i)=>(i%2?'':(i/2+1)+'. ')+m.san).join(' ')} ${res}\n`}
 function playerBar(c){const s=pState(),o=c==='w'?'b':'w',count=(col,t)=>s.b.filter(x=>x===col+t).length;let cap='',diff=0;
  for(const[t,n]of Object.entries({P:8,N:2,B:2,R:2,Q:1})){for(let i=count(o,t);i<n;i++)cap+=`<img src="${PIECE[o+t]}" alt="">`;diff+=VAL[t]*(count(c,t)-count(o,t))}
  const name=!P.on?(P.color==='r'?(c==='w'?'Brancas':'Pretas'):c===P.color?esc(myName()):`${esc(oppName())} <small>(${shownElo()})</small>`):c===P.me?esc(myName()):`${esc(oppName())} <small>(${shownElo()})</small>`;
  const bs=P.bot&&(P.on?c!==P.me:c!==P.color&&P.color!=='r')?botSprite(P.bot):null;return`<div class="av ${c}"${bs?' style="background:none;overflow:hidden"':''}><img src="${bs||PIECE[c+'P']}" alt="" ${bs?'style="width:100%;height:100%;object-fit:cover"':''}></div><div class="who"><b>${name}</b><div class="cap">${cap}${diff>0?`<span>+${diff}</span>`:''}</div></div>`}
-function renderPlay(){const s=pState(),m=P.moves[P.moves.length-1],targets=P.sel!==null&&canMove()?legal(s).filter(x=>x.from===P.sel).map(x=>x.to):[],check=inCheck(s)?s.b.indexOf(s.t+'K'):-1;let h='';
+function renderPlay(){const s=pState(),m=P.moves[P.moves.length-1],targets=P.sel!==null&&canMove()?legal(s).filter(x=>x.from===P.sel).map(x=>x.to):[],check=inCheck(s)?s.b.indexOf(s.t+'K'):-1,lb=P.on||P.over?liveBadge():null;let h='';
  for(let v=0;v<64;v++){const i=flipped?63-v:v,f=i%8,rk=i>>3;h+=`<div class="sq${(f+rk)%2?' d':''}" data-sq="${i}">`;
   if(m&&(i===m.from||i===m.to))h+='<div class="hl" style="background:#f5f642"></div>';if(i===P.sel)h+='<div class="hl" style="background:#f5f642"></div>';if(P.pre&&(i===P.pre.from||i===P.pre.to))h+='<div class="hl" style="background:#ff3b3bcc"></div>';if(i===check)h+='<div class="chk"></div>';
   if(v%8===0)h+=`<b class="rk">${8-rk}</b>`;if(v>=56)h+=`<b class="fl">${'abcdefgh'[f]}</b>`;
   if(s.b[i])h+=`<img class="p" data-i="${i}" src="${PIECE[s.b[i]]}" alt="${s.b[i]}" draggable="false">`;
-  if(targets.includes(i))h+=`<div class="${s.b[i]?'ring':'dot'}"></div>`;h+='</div>'}
+  if(lb&&lb.sq===i)h+=`<img class="badge bl" src="${ICON[lb.cls]}" alt="">`;if(targets.includes(i))h+=`<div class="${s.b[i]?'ring':'dot'}"></div>`;h+='</div>'}
  if(P.promo)h+=`<div id="promo"><div>${P.promo.map((x,i)=>`<button data-promo="${i}"><img src="${PIECE[P.me+x.promo]}" alt="${NAME[x.promo]}"></button>`).join('')}<button data-promo="x" title="Cancelar">✕</button></div></div>`;
  $('board').innerHTML=h;$('pTop').innerHTML=playerBar(flipped?'w':'b');$('pBot').innerHTML=playerBar(flipped?'b':'w');
  document.querySelector('#pp .ptop').lastChild.textContent=P.on&&P.bot?'Jogar contra '+P.bot.n:'Jogar contra o Stockfish';$('pSetup').hidden=$('pfSetup').hidden=P.on;$('pGame').hidden=$('pfGame').hidden=!P.on;
