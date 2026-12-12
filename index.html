@@ -57,6 +57,11 @@ button:hover{background:#4b4845}button:disabled{opacity:.45;cursor:default}
 .box{background:#312e2b;border-radius:5px;width:80px;padding:9px 0;text-align:center;font-size:20px;font-weight:800}.box.w{background:#fff;color:#312e2b}
 hr{border:0;border-top:1px solid #45423e;flex:none}
 textarea{width:100%;flex:1;min-height:170px;background:#1c1b19;color:#ddd;border:1px solid #45423d;border-radius:8px;padding:10px;font:12px Consolas,monospace;resize:vertical}
+#cc input{background:#1f1e1c;border:1px solid #4b4845;color:#fff;border-radius:8px;padding:9px 11px;font:inherit}#cc input:focus{outline:0;border-color:#81b64c}
+#ccList{display:flex;flex-direction:column;gap:5px;margin-top:6px;max-height:300px;overflow:auto}#ccList:empty{display:none}
+.cg{display:flex;align-items:center;gap:9px;text-align:left;background:#262421;border:1px solid #3a3835;border-radius:8px;padding:7px 10px;color:#e8e6e3;cursor:pointer;font:inherit;font-size:13px}.cg:hover{border-color:#81b64c;background:#2d2b28}
+.cg i{font-style:normal;font-weight:800;width:22px;text-align:center;border-radius:5px;padding:2px 0;color:#fff}.cg .w{background:#81b64c}.cg .l{background:#ca3431}.cg .d{background:#8a8885}.cg small{color:#a7a6a2;margin-left:auto;white-space:nowrap}
+#ccMsg{font-size:13px;color:#a7a6a2;padding:4px 2px}
 #drop{border:2px dashed #4b4845;border-radius:10px;padding:16px;text-align:center;cursor:pointer;color:#a7a6a2;display:block;flex:none}
 #drop:hover,#drop.over{border-color:#81b64c;color:#fff}
 .line{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
@@ -347,6 +352,7 @@ h4{color:#a5a39e;letter-spacing:1.4px}
  <div id="progBox"><progress id="prog" value="0" max="1" hidden></progress><div id="status"></div></div>
  <div class="view" id="v-load">
   <div class="coach"><svg class="mascot" viewBox="0 0 112 120" aria-label="Peão com vara de pescar"><image class="peao" x="-6" y="14" width="104" height="104"/><g fill="none" stroke-linecap="round"><path d="M56 96L102 8" stroke="#2b2723" stroke-width="5.5"/><path d="M56 96L102 8" stroke="#b9854a" stroke-width="2.6"/><path d="M102 8q7 32 2 66" stroke="#d8dde0" stroke-width="1.3"/><path d="M104 74v9q-1 7-7 4l-1-4" stroke="#d8dde0" stroke-width="2.2"/></g></svg><div class="bubble">Joga o PGN na rede que eu analiso.</div></div>
+  <div id="cc"><div class="line"><input id="ccUser" placeholder="Nick do chess.com" autocomplete="off" spellcheck="false" maxlength="40" style="flex:1;min-width:0"><button id="ccGo" class="pri">Buscar partidas</button></div><div id="ccList"></div></div>
   <label id="drop">📂 <b>Arraste o arquivo .pgn aqui</b><br>ou clique para escolher<input type="file" id="file" accept=".pgn,.txt" hidden></label>
   <textarea id="pgn" placeholder="...ou cole aqui o conteúdo do PGN"></textarea>
   <select id="games" hidden style="width:100%"></select>
@@ -405,6 +411,8 @@ const LANGS={pt:'Português',en:'English',es:'Español'},LOC={pt:'pt-BR',en:'en-
 const KEY='revisao-xadrez-lang';
 // [pt, en, es]
 const D=[
+['Buscar partidas','Find games','Buscar partidas'],['Buscando partidas...','Fetching games...','Buscando partidas...'],['Escolha uma partida para analisar.','Pick a game to analyze.','Elige una partida para analizar.'],['Carregar mais','Load more','Cargar más'],['Nick inválido.','Invalid username.','Usuario no válido.'],['Sem conexão com o chess.com.','Could not reach chess.com.','Sin conexión con chess.com.'],['Não achei esse usuário no chess.com.','User not found on chess.com.','No encontré ese usuario en chess.com.'],['Esse usuário não tem partidas.','This user has no games.','Este usuario no tiene partidas.'],
+['Nick do chess.com','chess.com username','Usuario de chess.com'],['blitz','blitz','blitz'],['rapid','rapid','rápidas'],['bullet','bullet','bullet'],['daily','daily','por correspondencia'],['xeque-mate','checkmate','jaque mate'],['desistência','resignation','abandono'],['tempo','time','tiempo'],['acordo','agreement','acuerdo'],['afogamento','stalemate','ahogado'],['repetição','repetition','repetición'],['material insuficiente','insufficient material','material insuficiente'],['regra dos 50 lances','50-move rule','regla de 50 jugadas'],['abandono','abandonment','abandono'],
 ['Xadrez','Chess','Ajedrez'],['Início','Home','Inicio'],['Revisão','Review','Revisión'],['Jogar','Play','Jugar'],['Bots','Bots','Bots'],['Desafios','Puzzles','Desafíos'],['Aberturas','Openings','Aperturas'],['Histórico','History','Historial'],['Ajustes','Settings','Ajustes'],
 ['Stockfish conectado','Stockfish connected','Stockfish conectado'],['Stockfish desconectado','Stockfish disconnected','Stockfish desconectado'],['Conectando Stockfish...','Connecting Stockfish...','Conectando Stockfish...'],
 ['⇅ Virar tabuleiro (F)','⇅ Flip board (F)','⇅ Girar tablero (F)'],['⇅ Virar tabuleiro','⇅ Flip board','⇅ Girar tablero'],['➚ Seta do melhor lance','➚ Best-move arrow','➚ Flecha de la mejor jugada'],['Copiar FEN','Copy FEN','Copiar FEN'],['⬇ Baixar PGN avaliado','⬇ Download reviewed PGN','⬇ Descargar PGN evaluado'],
@@ -935,6 +943,34 @@ for(const gid of['graph','graph2'])$(gid).onclick=e=>{if(!G||!E.length)return;co
 function listGames(){const gs=splitPgn($('pgn').value),sel=$('games');sel.hidden=gs.length<2;
  sel.innerHTML=gs.map((g,i)=>`<option value="${i}">${i+1}. ${esc(g.tags.White||'?')} x ${esc(g.tags.Black||'?')} ${esc(g.tags.Result||'')} ${esc(g.tags.Date||'')}</option>`).join('')}
 $('pgn').oninput=listGames;
+// ---------- partidas do chess.com só com o nick (API pública, sem login) ----------
+const CC={user:'',arch:[],next:0,games:[]};
+const ccKind={checkmated:'xeque-mate',resigned:'desistência',timeout:'tempo',abandoned:'abandono',agreed:'acordo',stalemate:'afogamento',repetition:'repetição',insufficient:'material insuficiente','50move':'regra dos 50 lances',timevsinsufficient:'tempo'};
+async function ccJson(u){const r=await fetch(u);if(r.status===404)throw Error('Não achei esse usuário no chess.com.');if(!r.ok)throw Error('O chess.com não respondeu ('+r.status+').');return r.json()}
+async function ccMore(){const box=$('ccList');let n=0;
+ while(CC.next>=0&&n<1){const mo=await ccJson(CC.arch[CC.next--]);n++;CC.games.push(...(mo.games||[]).filter(g=>g.pgn).reverse());if(CC.next>=0&&CC.games.length<25)n=0}
+ ccDraw()}
+function ccDraw(){const u=CC.user.toLowerCase(),box=$('ccList');
+ box.innerHTML=CC.games.map((g,i)=>{const me=g.white.username.toLowerCase()===u?g.white:g.black,op=me===g.white?g.black:g.white;
+  const k=me.result==='win'?'w':['agreed','stalemate','repetition','insufficient','50move','timevsinsufficient'].includes(me.result)?'d':'l';
+  const how=ccKind[k==='w'?op.result:me.result]||'';const dt=new Date(g.end_time*1000).toLocaleDateString(I18N.locale);
+  return`<button class="cg" data-cg="${i}"><i class="${k}">${k==='w'?'V':k==='d'?'E':'D'}</i><span>${esc(me.username)} (${me.rating}) × ${esc(op.username)} (${op.rating})</span><small>${esc(tx(g.time_class))}${how?' · '+esc(tx(how)):''} · ${dt}</small></button>`}).join('')
+  +(CC.next>=0?'<button class="cg" data-cg="more" style="justify-content:center">'+esc(tx('Carregar mais'))+'</button>':'')}
+async function ccGo(){const nick=$('ccUser').value.trim().replace(/^@/,'');if(!nick)return;const st=$('status'),btn=$('ccGo');
+ if(!/^[A-Za-z0-9_-]{2,40}$/.test(nick)){st.textContent=tx('Nick inválido.');$('progBox').hidden=false;return}
+ btn.disabled=true;$('progBox').hidden=false;st.textContent=tx('Buscando partidas...');
+ try{const a=await ccJson('https://api.chess.com/pub/player/'+encodeURIComponent(nick.toLowerCase())+'/games/archives');
+  CC.user=nick;CC.arch=a.archives||[];CC.next=CC.arch.length-1;CC.games=[];if(CC.next<0)throw Error('Esse usuário não tem partidas.');
+  await ccMore();try{localStorage.setItem('revisao-xadrez-cc',nick)}catch(e){}
+  st.textContent=tx('Escolha uma partida para analisar.')}
+ catch(e){$('ccList').innerHTML='';st.textContent=/Failed to fetch|NetworkError/i.test(e.message)?tx('Sem conexão com o chess.com.'):tx(e.message)}
+ btn.disabled=false}
+$('ccGo').onclick=ccGo;$('ccUser').onkeydown=e=>{if(e.key==='Enter')ccGo()};
+try{$('ccUser').value=localStorage.getItem('revisao-xadrez-cc')||''}catch(e){}
+$('ccList').onclick=async e=>{const b=e.target.closest('[data-cg]');if(!b)return;
+ if(b.dataset.cg==='more'){b.disabled=true;try{await ccMore()}catch(x){$('status').textContent=tx(x.message)}return}
+ const g=CC.games[+b.dataset.cg];$('pgn').value=g.pgn;listGames();$('games').value=0;analyze()};
+
 async function openFile(f){if(f){if(section!=='review')setSection('review');$('pgn').value=await f.text();listGames();view('load');$('progBox').hidden=false;$('status').textContent='PGN carregado: '+f.name}}
 $('file').onchange=e=>{openFile(e.target.files[0]);e.target.value=''};
 document.ondragover=e=>{e.preventDefault();$('drop').classList.add('over')};document.ondragleave=()=>$('drop').classList.remove('over');
