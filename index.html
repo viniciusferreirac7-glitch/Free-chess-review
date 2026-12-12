@@ -1076,20 +1076,28 @@ const LIVE={w:null,tok:0,ev:[],cls:[],busy:false};
 function liveReset(keep){LIVE.tok++;if(LIVE.w){LIVE.w.terminate();LIVE.w=null}LIVE.busy=false;LIVE.ev.length=Math.min(LIVE.ev.length,keep||0);LIVE.cls=LIVE.cls.slice(0,Math.max(0,(keep||0)-1))}
 function liveBadge(){const n=P.moves.length;let j=n-1;while(j>=0&&P.states[j].t!==P.me)j--;if(j<0)return null;const r=LIVE.cls[j];if(!r)return null;
  if(j<n-1&&P.moves[n-1].to===P.moves[j].to)return null;return{sq:P.moves[j].to,cls:r.cls}}
-function liveOne(j){const r=classify({tags:{FEN:1},moves:[P.moves[j]],states:[P.states[j],P.states[j+1]]},[LIVE.ev[j],LIVE.ev[j+1]])[0];
+const lval=l=>l.score.mate!==undefined?(l.score.mate>0?3000-l.score.mate:-3000-l.score.mate):l.score.cp;
+const neg=sc=>sc.mate!==undefined?{mate:-sc.mate}:{cp:-sc.cp};
+function liveOne(j){const m=P.moves[j],E=LIVE.ev[j],u=uci(m),k=E.lines.findIndex(l=>l&&l.pv[0]===u);let N=LIVE.ev[j+1];
+ // mesma busca para o melhor lance e o lance jogado: avaliações consistentes, sem ruído entre profundidades
+ if(k>=0)N={lines:[{score:neg(E.lines[k].score),pv:[]}]};
+ else if(N&&E.lines.length>=3&&N.lines[0].score.cp!==undefined&&E.lines[2].score.cp!==undefined){const cap=neg(E.lines[E.lines.length-1].score);if(cap.cp!==undefined&&-N.lines[0].score.cp>cap.cp)N={lines:[{score:{cp:-cap.cp},pv:[]}]}}
+ const r=classify({tags:{FEN:1},moves:[m],states:[P.states[j],P.states[j+1]]},[E,N])[0];
  // as primeiras jogadas são sempre livro: ainda não dá para saber a abertura
  if(r.loss<0.1&&(j<6||book().has(key(P.states[j+1]))))r.cls='book';return r}
-async function liveRun(){if(LIVE.busy||!P.moves.length)return;LIVE.busy=true;const tok=LIVE.tok;
- try{if(!LIVE.w){const w=await loadEngine();if(tok!==LIVE.tok){w.terminate();return}for(const o of['MultiPV value 3','Hash value 32'])w.postMessage('setoption name '+o);w.postMessage('ucinewgame');LIVE.w=w}
+async function liveRun(){if(LIVE.busy||!P.moves.length&&!P.on)return;LIVE.busy=true;const tok=LIVE.tok;
+ try{if(!LIVE.w){const w=await loadEngine();if(tok!==LIVE.tok){w.terminate();return}for(const o of['MultiPV value 4','Hash value 32'])w.postMessage('setoption name '+o);w.postMessage('ucinewgame');LIVE.w=w}
   const base=fen(P.states[0]);
-  const ensure=async i=>{if(LIVE.ev[i])return true;const s=P.states[i];let r;
+  const ensure=async(i,mt)=>{if(LIVE.ev[i])return true;const s=P.states[i];let r;
    if(!legal(s).length)r={lines:[{score:inCheck(s)?{mate:0}:{cp:0},pv:[]}]};
-   else r=await search(LIVE.w,'position fen '+base+(i?' moves '+P.moves.slice(0,i).map(uci).join(' '):''),'12 movetime 450');
-   if(tok!==LIVE.tok)return false;LIVE.ev[i]=r;return true};
-  // só o último lance meu, o mais rápido possível; os anteriores já foram avaliados
-  for(let guard=0;guard<4&&tok===LIVE.tok;guard++){const n=P.moves.length;let j=n-1;while(j>=0&&P.states[j].t!==P.me)j--;
-   if(j<0||LIVE.cls[j])break;if(!await ensure(j)||!await ensure(j+1))return;
-   LIVE.cls[j]=liveOne(j);if(section==='play')render()}}
+   else r=await search(LIVE.w,'position fen '+base+(i?' moves '+P.moves.slice(0,i).map(uci).join(' '):''),'14 movetime '+mt);
+   if(tok!==LIVE.tok||!P.states[i])return false;LIVE.ev[i]=r;return true};
+  for(let guard=0;guard<6&&tok===LIVE.tok;guard++){const n=P.moves.length;let j=n-1;while(j>=0&&P.states[j].t!==P.me)j--;
+   if(j>=0&&!LIVE.cls[j]){if(!await ensure(j,900))return;const E=LIVE.ev[j],u=uci(P.moves[j]);
+    if(!E.lines.some(l=>l&&l.pv[0]===u)&&!await ensure(j+1,700))return;
+    if(!LIVE.ev[j])return;LIVE.cls[j]=liveOne(j);if(section==='play')render();continue}
+   // enquanto eu penso, já avalia a posição atual (o selo sai na hora)
+   if(P.on&&!P.over&&pState().t===P.me&&!LIVE.ev[n]){await ensure(n,900);continue}break}}
  catch(e){}finally{if(tok===LIVE.tok)LIVE.busy=false}}
 function playMove(m){const s=pState();m.san=san(s,m);P.moves.push(m);P.states.push(apply(s,m));P.sel=null;P.promo=null;P.over=outcome();const mine=s.t===P.me;if(mine)P.pre=null;
  if(P.over){stopEngine();saveGame();P.pre=null}render();if(section==='play'){pSlide(m,s.b);pSound(m)}liveRun();if(!P.over&&pState().t!==P.me)engineTurn();
